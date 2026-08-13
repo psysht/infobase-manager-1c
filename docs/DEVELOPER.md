@@ -157,4 +157,4 @@ tools\Запустить WPF.cmd
 
 Полный production-readiness процесс и этапы развития описаны в `ROADMAP.md`.
 Текущий список ворот релиза находится в [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), а обязательства по форматам —
-в [COMPATIBILITY.md](COMPATIBILITY.md).
+в [COMPATIBILITY.md](COMPATIBILITY.md). Ручная проверка Windows и DPI описана в [MANUAL_TESTING.md](MANUAL_TESTING.md).

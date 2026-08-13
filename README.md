@@ -52,6 +52,7 @@ dotnet build .\InfobaseManager1C.sln -c Release
 - [Документация разработчика](docs/DEVELOPER.md)
 - [Совместимость и форматы данных](docs/COMPATIBILITY.md)
 - [Готовность версии 1.0](docs/PRODUCTION_READINESS.md)
+- [Ручная проверка Windows и масштаба](docs/MANUAL_TESTING.md)
 - [Процедура выпуска версии](docs/RELEASE.md)
 - [План развития](ROADMAP.md)
 - [История изменений](CHANGELOG.md)

@@ -4,6 +4,7 @@
 - [DEVELOPER.md](DEVELOPER.md) - сборка, структура и технические сведения;
 - [COMPATIBILITY.md](COMPATIBILITY.md) - поддерживаемые форматы и политика совместимости;
 - [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) - проверяемые ворота релиза 1.0;
+- [MANUAL_TESTING.md](MANUAL_TESTING.md) - безопасный чек-лист проверки Windows, DPI и основных сценариев;
 - [RELEASE.md](RELEASE.md) - подготовка версии, тега и GitHub Release;
 - [../ROADMAP.md](../ROADMAP.md) - план развития;
 - [../CHANGELOG.md](../CHANGELOG.md) - история изменений;
