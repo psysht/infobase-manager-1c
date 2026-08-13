@@ -67,6 +67,54 @@ public sealed class InfobaseMergeServiceTests
         Assert.Equal("Custom=new", changed.Body);
     }
 
+    [Fact]
+    public void Merge_WhenOnlyTemplateIsOther_UsesTemplateForConnectionUpdate()
+    {
+        var existing = Server("Existing", "server", "reference", "Keep=1");
+        var template = _documents.CreateSection("Template", "Custom=new");
+
+        var result = _merge.Merge(
+            existing,
+            template,
+            new InfobaseUpdateOptions(false, false, true, false));
+
+        Assert.Equal("Existing", result.Name);
+        Assert.Equal(InfobaseConnectionKind.Other, result.Kind);
+        Assert.Equal("Custom=new", result.Body);
+    }
+
+    [Fact]
+    public void Merge_FileWithoutConnectionUpdateKeepsExistingPath()
+    {
+        var existing = _documents.CreateSection("Existing", "Connect=File=\"C:\\Bases\\Existing\";\nKeep=1");
+        var template = _documents.CreateSection("Template", "Connect=File=\"D:\\Bases\\Template\";\nNew=2");
+
+        var result = _merge.Merge(
+            existing,
+            template,
+            new InfobaseUpdateOptions(true, false, false, true));
+
+        Assert.Equal("Template", result.Name);
+        Assert.Equal("C:\\Bases\\Existing", result.ConnectionValue);
+        Assert.Contains("New=2", result.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Merge_WebConnectionUpdateUsesTemplateAddress()
+    {
+        var existing = _documents.CreateSection("Existing", "Connect=ws=\"https://old.example/base\";\nKeep=1");
+        var template = _documents.CreateSection("Template", "Connect=ws=\"https://new.example/base\";\nNew=2");
+
+        var result = _merge.Merge(
+            existing,
+            template,
+            new InfobaseUpdateOptions(false, false, true, false));
+
+        Assert.Equal(InfobaseConnectionKind.Web, result.Kind);
+        Assert.Equal("https://new.example/base", result.ConnectionValue);
+        Assert.Contains("Keep=1", result.Body, StringComparison.Ordinal);
+    }
+
     private InfobaseSectionData Server(string name, string server, string reference, string additional) =>
         _documents.CreateSection(name, $"Connect=Srvr=\"{server}\";Ref=\"{reference}\";\n{additional}");
 }

@@ -21,7 +21,8 @@
 
 - Windows 10 или Windows 11;
 - .NET 8 Desktop Runtime для framework-dependent сборки;
-- права доступа к изменяемым профилям Windows.
+- права доступа к изменяемым профилям Windows;
+- каталог программы, доступный текущему пользователю для записи настроек, эталона, журналов и резервных копий.
 
 ## Сборка
 
@@ -49,6 +50,8 @@ dotnet build .\InfobaseManager1C.sln -c Release
 
 - [Руководство пользователя](docs/USER_GUIDE.md)
 - [Документация разработчика](docs/DEVELOPER.md)
+- [Совместимость и форматы данных](docs/COMPATIBILITY.md)
+- [Готовность версии 1.0](docs/PRODUCTION_READINESS.md)
 - [Процедура выпуска версии](docs/RELEASE.md)
 - [План развития](ROADMAP.md)
 - [История изменений](CHANGELOG.md)

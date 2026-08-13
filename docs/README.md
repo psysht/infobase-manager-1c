@@ -2,6 +2,8 @@
 
 - [USER_GUIDE.md](USER_GUIDE.md) - пользовательская справка;
 - [DEVELOPER.md](DEVELOPER.md) - сборка, структура и технические сведения;
+- [COMPATIBILITY.md](COMPATIBILITY.md) - поддерживаемые форматы и политика совместимости;
+- [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) - проверяемые ворота релиза 1.0;
 - [RELEASE.md](RELEASE.md) - подготовка версии, тега и GitHub Release;
 - [../ROADMAP.md](../ROADMAP.md) - план развития;
 - [../CHANGELOG.md](../CHANGELOG.md) - история изменений;

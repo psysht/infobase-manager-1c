@@ -156,3 +156,5 @@ tools\Запустить WPF.cmd
 5. Убедиться, что в публичной сборке нет реальных баз, логов и backup-файлов.
 
 Полный production-readiness процесс и этапы развития описаны в `ROADMAP.md`.
+Текущий список ворот релиза находится в [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), а обязательства по форматам —
+в [COMPATIBILITY.md](COMPATIBILITY.md).

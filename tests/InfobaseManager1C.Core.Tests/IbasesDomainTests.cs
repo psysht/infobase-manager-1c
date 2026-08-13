@@ -95,6 +95,47 @@ public sealed class IbasesDomainTests
     }
 
     [Fact]
+    public void LogicalIdentity_RequiresSameKindAndNonEmptyIdentifiers()
+    {
+        var emptyServer = Identity(InfobaseConnectionKind.Server);
+        var emptyFile = Identity(InfobaseConnectionKind.File);
+        var emptyWeb = Identity(InfobaseConnectionKind.Web);
+
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(emptyServer, emptyServer));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(emptyFile, emptyFile));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(emptyWeb, emptyWeb));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(
+            Identity(InfobaseConnectionKind.Server, reference: "same"),
+            Identity(InfobaseConnectionKind.File, connection: "same")));
+    }
+
+    [Fact]
+    public void FileIdentity_DoesNotCollapseDriveRootIntoDriveRelativePath()
+    {
+        var root = Identity(InfobaseConnectionKind.File, connection: @"C:\");
+        var driveRelative = Identity(InfobaseConnectionKind.File, connection: "C:");
+
+        Assert.False(InfobaseIdentityComparer.AreEquivalent(root, driveRelative));
+    }
+
+    [Theory]
+    [InlineData("http://example.test:80/base", "http://example.test/base", true)]
+    [InlineData("https://example.test:443/base", "https://example.test/base", true)]
+    [InlineData("http://example.test:81/base", "http://example.test/base", false)]
+    [InlineData("https://example.test:444/base", "https://example.test/base", false)]
+    [InlineData("not-a-url/", "not-a-url", true)]
+    public void WebIdentity_NormalizesOnlyDefaultPortsAndTrailingSlash(
+        string left,
+        string right,
+        bool expected)
+    {
+        var first = Identity(InfobaseConnectionKind.Web, connection: left);
+        var second = Identity(InfobaseConnectionKind.Web, connection: right);
+
+        Assert.Equal(expected, InfobaseIdentityComparer.AreEquivalent(first, second));
+    }
+
+    [Fact]
     public void FindRemovalIndexes_RemovesEveryMatchingDuplicateAndKeepsOtherRefs()
     {
         var service = new InfobaseCollectionMutationService();
@@ -112,6 +153,20 @@ public sealed class IbasesDomainTests
         var indexes = service.FindRemovalIndexes(current, selected);
 
         Assert.Equal(new[] { 0, 1 }, indexes);
+    }
+
+    [Fact]
+    public void FindRemovalIndexes_MatchesAnySelectedBaseAndHandlesEmptyLists()
+    {
+        var service = new InfobaseCollectionMutationService();
+        var sales = Identity(InfobaseConnectionKind.Server, server: "server", reference: "sales");
+        var accounting = Identity(InfobaseConnectionKind.Server, server: "server", reference: "accounting");
+
+        Assert.Equal(
+            new[] { 0, 1 },
+            service.FindRemovalIndexes(new[] { sales, accounting }, new[] { sales, accounting }));
+        Assert.Empty(service.FindRemovalIndexes(new[] { sales }, Array.Empty<InfobaseIdentity>()));
+        Assert.Empty(service.FindRemovalIndexes(Array.Empty<InfobaseIdentity>(), new[] { sales }));
     }
 
     private static InfobaseIdentity Identity(
