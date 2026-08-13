@@ -2,7 +2,7 @@
 
 Независимая Windows-утилита для управления файлами `ibases.v8i`: массового добавления и изменения баз, работы со списками отдельных пользователей и ведения эталонного списка.
 
-Текущая версия: **0.10.0**.
+Текущая версия: **0.11.0**.
 
 [![Windows CI](https://github.com/psysht/infobase-manager-1c/actions/workflows/ci.yml/badge.svg)](https://github.com/psysht/infobase-manager-1c/actions/workflows/ci.yml)
 

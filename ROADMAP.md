@@ -58,6 +58,8 @@
 
 ## 0.11.0 - Релизный процесс
 
+Статус: завершен 2026-08-13.
+
 - добавить GitHub Actions для restore, build, test, coverage и publish;
 - формировать чистый framework-dependent архив Windows x64;
 - добавить smoke-проверку запуска сборки на чистом окружении;
