@@ -45,6 +45,17 @@ public sealed class IbasesDocumentServiceTests
     }
 
     [Fact]
+    public void Parse_ConnectionAndParameterNamesAreCaseInsensitive()
+    {
+        var section = Assert.Single(_documents.Parse(
+            "[Base]\nconnect=srvr=\"cluster\";ref=\"sales\";\n"));
+
+        Assert.Equal(InfobaseConnectionKind.Server, section.Kind);
+        Assert.Equal("cluster", section.Server);
+        Assert.Equal("sales", section.Reference);
+    }
+
+    [Fact]
     public void Parse_IncompleteServerConnectionRemainsOther()
     {
         var section = Assert.Single(_documents.Parse("[Base]\nConnect=Srvr=\"cluster\";\n"));
@@ -68,6 +79,14 @@ public sealed class IbasesDocumentServiceTests
     }
 
     [Fact]
+    public void Serialize_EmptyCollectionReturnsEmptyContentAndRejectsMissingNewLine()
+    {
+        Assert.Equal(string.Empty, _documents.Serialize(Array.Empty<InfobaseSectionData>(), "\n"));
+        Assert.Throws<ArgumentException>(() =>
+            _documents.Serialize(Array.Empty<InfobaseSectionData>(), string.Empty));
+    }
+
+    [Fact]
     public void ExtractAdditionalBody_RemovesConnectLineOnly()
     {
         const string body = "Before=keep\n Connect = File=\"C:\\A\";\nAfter=keep";
@@ -78,12 +97,37 @@ public sealed class IbasesDocumentServiceTests
     }
 
     [Fact]
+    public void ExtractAdditionalBody_RemovesConnectWhenItIsFirstLine()
+    {
+        var additional = _documents.ExtractAdditionalBody(
+            "Connect=File=\"C:\\A\";\nAfter=keep");
+
+        Assert.Equal("After=keep", additional);
+    }
+
+    [Fact]
     public void BuildBody_ValidatesRequiredFields()
     {
         var exception = Assert.Throws<InvalidOperationException>(() =>
             _documents.BuildBody(InfobaseConnectionKind.Server, "server", "", "", "", "", ""));
 
         Assert.Contains("Ref", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(InfobaseConnectionKind.Server, "", "ref", "", "")]
+    [InlineData(InfobaseConnectionKind.File, "", "", "", "")]
+    [InlineData(InfobaseConnectionKind.Web, "", "", "", "")]
+    [InlineData(InfobaseConnectionKind.Other, "", "", "", "")]
+    public void BuildBody_RejectsMissingRequiredValueForEachKind(
+        InfobaseConnectionKind kind,
+        string server,
+        string reference,
+        string filePath,
+        string webUrl)
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            _documents.BuildBody(kind, server, reference, filePath, webUrl, "", ""));
     }
 
     [Fact]

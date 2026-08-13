@@ -125,6 +125,34 @@ public sealed class IbasesFileServiceTests : IDisposable
     }
 
     [Fact]
+    public void RestoreAtomic_AfterSimulatedWriteFailure_RestoresBackupAndPreservesFailedState()
+    {
+        var path = GetPath();
+        var recoveryBackup = Path.Combine(_directory, "ibases.v8i.recovery.bak");
+        var currentBytes = Encoding.UTF8.GetBytes("current before failed write");
+        var recoveryBytes = Encoding.Unicode.GetPreamble()
+            .Concat(Encoding.Unicode.GetBytes("[Восстановленная]\r\nПараметр=Да\r\n"))
+            .ToArray();
+        File.WriteAllBytes(path, currentBytes);
+        File.WriteAllBytes(recoveryBackup, recoveryBytes);
+        var snapshot = _service.Read(path);
+
+        using (var lockStream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Throws<IOException>(() =>
+                _service.WriteAtomic(path, "incomplete replacement", snapshot));
+        }
+
+        Assert.Equal(currentBytes, File.ReadAllBytes(path));
+
+        var safetyBackup = _service.RestoreAtomic(path, recoveryBackup);
+
+        Assert.Equal(recoveryBytes, File.ReadAllBytes(path));
+        Assert.Equal(currentBytes, File.ReadAllBytes(safetyBackup));
+        Assert.Empty(Directory.EnumerateFiles(_directory, "*.tmp"));
+    }
+
+    [Fact]
     public void WriteAtomic_WhenTextDoesNotFitOriginalEncoding_KeepsOriginal()
     {
         var path = GetPath();

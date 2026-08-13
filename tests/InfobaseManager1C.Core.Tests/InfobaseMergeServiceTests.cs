@@ -115,6 +115,43 @@ public sealed class InfobaseMergeServiceTests
         Assert.Contains("Keep=1", result.Body, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Merge_ServerToFileClearsServerOnlyFields()
+    {
+        var existing = Server("Existing", "server", "reference", "Keep=1");
+        var template = _documents.CreateSection("Template", "Connect=File=\"D:\\Bases\\Template\";");
+
+        var result = _merge.Merge(
+            existing,
+            template,
+            new InfobaseUpdateOptions(false, false, true, false));
+
+        Assert.Equal(InfobaseConnectionKind.File, result.Kind);
+        Assert.Equal("D:\\Bases\\Template", result.ConnectionValue);
+        Assert.Equal(string.Empty, result.Server);
+        Assert.Equal(string.Empty, result.Reference);
+        Assert.Contains("Keep=1", result.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Merge_FileToServerUsesTemplateServerAndKeepsExistingNameAndAdditionalLines()
+    {
+        var existing = _documents.CreateSection("Existing", "Connect=File=\"C:\\Bases\\Existing\";\nKeep=1");
+        var template = Server("Template", "new-server", "new-reference", "New=2");
+
+        var result = _merge.Merge(
+            existing,
+            template,
+            new InfobaseUpdateOptions(false, true, true, false));
+
+        Assert.Equal("Existing", result.Name);
+        Assert.Equal(InfobaseConnectionKind.Server, result.Kind);
+        Assert.Equal("new-server", result.Server);
+        Assert.Equal("new-reference", result.Reference);
+        Assert.Contains("Keep=1", result.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("New=2", result.Body, StringComparison.Ordinal);
+    }
+
     private InfobaseSectionData Server(string name, string server, string reference, string additional) =>
         _documents.CreateSection(name, $"Connect=Srvr=\"{server}\";Ref=\"{reference}\";\n{additional}");
 }

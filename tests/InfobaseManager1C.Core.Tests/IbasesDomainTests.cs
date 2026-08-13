@@ -55,6 +55,41 @@ public sealed class IbasesDomainTests
     }
 
     [Fact]
+    public void ChangeServer_RejectsEmptyArgumentsAndIgnoresIncompleteConnections()
+    {
+        Assert.Throws<ArgumentException>(() => _mutations.ChangeServer("", "", "server"));
+        Assert.Throws<ArgumentException>(() => _mutations.ChangeServer("", "reference", ""));
+
+        const string content =
+            "[NoRef]\nConnect=Srvr=\"old\";\n" +
+            "[NoServer]\nConnect=Ref=\"target\";\n" +
+            "[Complete]\nConnect=Srvr=\"old\";Ref=\"target\";\n";
+
+        var result = _mutations.ChangeServer(content, "target", "new");
+
+        Assert.Equal(1, result.FoundCount);
+        Assert.Equal(1, result.ChangedCount);
+        Assert.Contains("Connect=Srvr=\"old\";", result.Content, StringComparison.Ordinal);
+        Assert.Contains("Connect=Ref=\"target\";", result.Content, StringComparison.Ordinal);
+        Assert.Contains("Connect=Srvr=\"new\";Ref=\"target\";", result.Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GetServers_ReturnsOnlyCompleteCaseInsensitiveReferenceMatches()
+    {
+        const string content =
+            "[First]\nconnect=srvr=\"server-1\";ref=\"TARGET\";\n" +
+            "[NoRef]\nConnect=Srvr=\"ignored-1\";\n" +
+            "[NoServer]\nConnect=Ref=\"target\";\n" +
+            "[Other]\nConnect=Srvr=\"ignored-2\";Ref=\"other\";\n" +
+            "[Second]\nConnect=Ref=\"target\";Srvr=\"server-2\";\n";
+
+        var servers = _mutations.GetServers(content, " target ");
+
+        Assert.Equal(new[] { "server-1", "server-2" }, servers);
+    }
+
+    [Fact]
     public void ServerDeletionIdentity_UsesRefEvenWhenServerChanged()
     {
         var selected = Identity(InfobaseConnectionKind.Server, server: "old", reference: "Sales");
@@ -107,6 +142,27 @@ public sealed class IbasesDomainTests
         Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(
             Identity(InfobaseConnectionKind.Server, reference: "same"),
             Identity(InfobaseConnectionKind.File, connection: "same")));
+        Assert.False(InfobaseIdentityComparer.AreEquivalent(
+            Identity(InfobaseConnectionKind.Server, server: "same", reference: "same"),
+            Identity(InfobaseConnectionKind.File, connection: "same")));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(
+            Identity(InfobaseConnectionKind.Server, reference: "present"),
+            Identity(InfobaseConnectionKind.Server)));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(
+            Identity(InfobaseConnectionKind.File, connection: "C:\\Base"),
+            Identity(InfobaseConnectionKind.File)));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(
+            Identity(InfobaseConnectionKind.Web, connection: "https://example.test/base"),
+            Identity(InfobaseConnectionKind.Web)));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(
+            Identity(InfobaseConnectionKind.Server),
+            Identity(InfobaseConnectionKind.Server, reference: "present")));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(
+            Identity(InfobaseConnectionKind.File),
+            Identity(InfobaseConnectionKind.File, connection: "C:\\Base")));
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(
+            Identity(InfobaseConnectionKind.Web),
+            Identity(InfobaseConnectionKind.Web, connection: "https://example.test/base")));
     }
 
     [Fact]
@@ -123,6 +179,7 @@ public sealed class IbasesDomainTests
     [InlineData("https://example.test:443/base", "https://example.test/base", true)]
     [InlineData("http://example.test:81/base", "http://example.test/base", false)]
     [InlineData("https://example.test:444/base", "https://example.test/base", false)]
+    [InlineData("HTTPS://EXAMPLE.TEST:443/base#section", "https://example.test/base", true)]
     [InlineData("not-a-url/", "not-a-url", true)]
     public void WebIdentity_NormalizesOnlyDefaultPortsAndTrailingSlash(
         string left,
