@@ -1,0 +1,130 @@
+# InfobaseManager1C: документация разработчика
+
+## Технологии
+
+- C# / .NET 8;
+- WPF;
+- целевая платформа `net8.0-windows`;
+- Solution `InfobaseManager1C.sln`;
+- Core-проект `src/InfobaseManager1C.Core`;
+- WPF-проект `src/InfobaseManager1C.Wpf`;
+- тесты `tests/InfobaseManager1C.Core.Tests`;
+- пользовательский EXE `InfobaseManager1C.exe`.
+
+## Структура каталога
+
+- `src/InfobaseManager1C.Wpf` - исходный код приложения;
+- `src/InfobaseManager1C.Core` - тестируемые атомарные операции с файлами `ibases.v8i`;
+- `tests` - автоматические тесты Core;
+- `runtime` - обезличенные файлы, копируемые в сборку;
+- `assets` - PNG и ICO приложения;
+- `docs` - пользовательская и техническая документация;
+- `tools` - локальные вспомогательные команды;
+- `ROADMAP.md` - план развития до 1.0;
+- `CHANGELOG.md` - история пользовательских изменений;
+- `SECURITY.md` - порядок сообщения об уязвимостях.
+
+Рабочие `ibases.v8i`, резервные копии, логи, `bin`, `obj` и `publish` не являются исходным кодом и исключены из Git.
+
+## Сборка
+
+Из корня репозитория:
+
+```powershell
+dotnet restore .\InfobaseManager1C.sln
+dotnet build .\InfobaseManager1C.sln -c Release --no-restore
+dotnet test .\InfobaseManager1C.sln -c Release --no-build
+```
+
+Полная локальная проверка сборки, форматирования, тестов и покрытия:
+
+```cmd
+tools\Test.cmd
+```
+
+Команда формирует HTML-отчет в `TestResults\run-*\coverage-report` и требует не менее 75% покрытия строк Core.
+
+Мутационное тестирование критичной доменной логики:
+
+```cmd
+tools\MutationTest.cmd
+```
+
+Отчет Stryker сохраняется в `StrykerOutput`.
+
+Проверка состава публичного дистрибутива:
+
+```powershell
+.\tools\Verify-PublicDistribution.ps1 -Path .\publish\win-x64
+```
+
+Процедура подписи описана в [CODE_SIGNING.md](CODE_SIGNING.md).
+
+Результат framework-dependent сборки:
+
+```text
+src\InfobaseManager1C.Wpf\bin\Release\net8.0-windows\InfobaseManager1C.exe
+```
+
+Публикация Windows x64:
+
+```powershell
+dotnet publish .\src\InfobaseManager1C.Wpf\InfobaseManager1C.Wpf.csproj `
+  -c Release -r win-x64 --self-contained false -o .\publish\win-x64
+```
+
+Локальный сценарий запуска:
+
+```cmd
+tools\Запустить WPF.cmd
+```
+
+## Файлы в каталоге приложения
+
+- `ibases.v8i` - эталонный список;
+- `appsettings.json` - локальные настройки интерфейса;
+- `HELP.md` - пользовательская справка;
+- `LICENSE` - полный текст GPL-3.0;
+- `crash.log` и `crash.previous.log` - диагностические журналы;
+- `wpf_*.txt` - журналы примененных операций;
+- `ibases.v8i.*.bak` - резервные копии.
+
+В репозитории хранится только `runtime/ibases.example.v8i`. Рабочий список не должен попадать в Git или публичный релиз.
+
+## Основные компоненты
+
+- `MainWindow` - главное окно и координация сценариев;
+- `MainWindowViewModel` - состояние списков и операции UI;
+- `IbaseMutationService` - предпросмотр и применение массовых операций;
+- `IbasesParserService` - разбор и сериализация `ibases.v8i`, использующие Core для чтения и записи;
+- `IbasesFileService` (Core) - снимки, контроль конкурентных изменений, сохранение формата и атомарная замена;
+- `IbasesTextMutationService` (Core) - безопасное изменение сервера без потери параметров `Connect`;
+- `InfobaseIdentityComparer` и `InfobaseCollectionMutationService` (Core) - сопоставление и выбор удаляемых баз;
+- `IbasesDocumentService` и `InfobaseMergeService` (Core) - парсер, сериализация, сортировка и выбор обновляемых полей;
+- `BackupManagerService` - поиск, восстановление и удаление резервных копий;
+- `ConfigService` - локальная конфигурация;
+- `PreviewWindow` - предпросмотр и результат массовых операций;
+- `BackupManagerWindow` - управление резервными копиями.
+
+По roadmap оставшаяся доменная логика будет последовательно перенесена в `InfobaseManager1C.Core`, чтобы её можно было тестировать без WPF.
+
+## Сопоставление баз
+
+- серверная база: по `Ref`;
+- файловая база: по нормализованному пути;
+- web-база: по нормализованному URL;
+- имя не используется как идентификатор.
+
+## Кодировки
+
+Исходный код и документация сохраняются в UTF-8. При чтении и записи `ibases.v8i` необходимо сохранять исходную кодировку, BOM, переводы строк и неизвестные параметры, если они поддерживаются текущей логикой.
+
+## Минимальная проверка изменений
+
+1. Выполнить чистую Release-сборку без предупреждений и ошибок.
+2. Запустить `InfobaseManager1C.exe` на тестовом `ibases.v8i`.
+3. Проверить вкладки `Массовые операции`, `Базы пользователей` и `Эталонный список`.
+4. Проверить создание и восстановление резервной копии.
+5. Убедиться, что в публичной сборке нет реальных баз, логов и backup-файлов.
+
+Полный production-readiness процесс и этапы развития описаны в `ROADMAP.md`.

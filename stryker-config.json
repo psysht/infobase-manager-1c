@@ -1,0 +1,24 @@
+{
+  "stryker-config": {
+    "project": "src/InfobaseManager1C.Core/InfobaseManager1C.Core.csproj",
+    "test-projects": [
+      "tests/InfobaseManager1C.Core.Tests/InfobaseManager1C.Core.Tests.csproj"
+    ],
+    "mutate": [
+      "**/Domain/IbasesDocumentService.cs",
+      "**/Domain/IbasesTextMutationService.cs",
+      "**/Domain/InfobaseIdentityComparer.cs",
+      "**/Domain/InfobaseCollectionMutationService.cs",
+      "**/Domain/InfobaseMergeService.cs"
+    ],
+    "reporters": [
+      "progress",
+      "html"
+    ],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 50
+    }
+  }
+}

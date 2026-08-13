@@ -1,0 +1,26 @@
+[Демонстрационная серверная база]
+Connect=Srvr="server.example.local";Ref="demo";
+Folder=/
+External=0
+ClientConnectionSpeed=Normal
+App=Auto
+WA=1
+Version=8.3
+
+[Демонстрационная файловая база]
+Connect=File="C:\1C\DemoBase";
+Folder=/
+External=0
+ClientConnectionSpeed=Normal
+App=Auto
+WA=1
+Version=8.3
+
+[Демонстрационная web-база]
+Connect=ws="https://example.local/demo";
+Folder=/
+External=0
+ClientConnectionSpeed=Normal
+App=Auto
+WA=1
+Version=8.3

@@ -1,0 +1,107 @@
+<Window x:Class="InfobaseManager1C.Wpf.TemplatePickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Выбор баз из эталона"
+        Width="920"
+        Height="640"
+        MinWidth="720"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Background="#F3F6FA">
+  <Grid Margin="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Grid.Row="0"
+               Margin="0,0,0,8"
+               FontSize="20"
+               FontWeight="SemiBold"
+               Text="Выбор баз из эталонного списка" />
+
+    <Grid Grid.Row="1"
+          Margin="0,0,0,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="360" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Grid.Column="0"
+                 Margin="0,0,10,0"
+                 VerticalAlignment="Center"
+                 Text="Поиск:" />
+      <TextBox Grid.Column="1"
+               x:Name="SearchTextBox"
+               MinHeight="30"
+               Padding="8,4"
+               VerticalContentAlignment="Center"
+               TextChanged="SearchTextBox_TextChanged" />
+      <TextBlock Grid.Column="3"
+                 x:Name="CountTextBlock"
+                 Margin="12,0,8,0"
+                 VerticalAlignment="Center"
+                 Foreground="#475467"
+                 Text="Показано: 0" />
+      <Button Grid.Column="4"
+              Width="160"
+              Click="SelectAllButton_Click"
+              Content="Выбрать все" />
+    </Grid>
+
+    <DataGrid Grid.Row="2"
+              x:Name="TemplateGrid"
+              AutoGenerateColumns="False"
+              IsReadOnly="True"
+              ItemsSource="{Binding TemplateSections}"
+              SelectionMode="Extended"
+              SelectionChanged="TemplateGrid_SelectionChanged">
+      <DataGrid.Columns>
+        <DataGridTextColumn Width="*"
+                            Binding="{Binding Name}"
+                            Header="Имя базы" />
+        <DataGridTextColumn Width="110"
+                            Binding="{Binding ConnectTypeLabel}"
+                            Header="Тип" />
+        <DataGridTextColumn Width="180"
+                            Binding="{Binding Ref}"
+                            Header="Ref" />
+        <DataGridTextColumn Width="380"
+                            Binding="{Binding ConnectValue}"
+                            Header="Подключение" />
+      </DataGrid.Columns>
+    </DataGrid>
+
+    <Border Grid.Row="3"
+            Margin="0,12,0,0"
+            Style="{StaticResource ActionBarBorderStyle}">
+      <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Grid.Column="0"
+                 x:Name="SummaryTextBlock"
+                 VerticalAlignment="Center"
+                 Foreground="#475467"
+                 Text="Выберите одну или несколько баз из эталона." />
+      <Button Grid.Column="1"
+              Width="140"
+              Margin="8,0,0,0"
+              Click="AddButton_Click"
+              Style="{StaticResource PrimaryActionButtonStyle}"
+              Content="Добавить" />
+      <Button Grid.Column="2"
+              Width="120"
+              Margin="8,0,0,0"
+              Click="CancelButton_Click"
+              Content="Отмена" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

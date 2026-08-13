@@ -1,0 +1,51 @@
+using InfobaseManager1C.Wpf.Infrastructure;
+using InfobaseManager1C.Core.Files;
+
+namespace InfobaseManager1C.Wpf.Models;
+
+public sealed class PreviewDiffRow : ObservableObject
+{
+    private bool _isSelected;
+
+    public string Target { get; init; } = string.Empty;
+    public string ProfilePath { get; init; } = string.Empty;
+    public string ItemName { get; init; } = string.Empty;
+    public string BeforeValue { get; init; } = string.Empty;
+    public string AfterValue { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public bool CanSelect { get; init; } = true;
+    public IbaseSection? SourceSection { get; init; }
+    public IbasesFileSnapshot? ExpectedFileSnapshot { get; init; }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+
+    public string StatusKind
+    {
+        get
+        {
+            if (Status.StartsWith("Ошибка", StringComparison.OrdinalIgnoreCase) ||
+                Status.Contains("Нет файла", StringComparison.OrdinalIgnoreCase) ||
+                Status.Contains("не найдена", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Error";
+            }
+
+            if (Status.Contains("Будет", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Change";
+            }
+
+            if (Status.Contains("Уже", StringComparison.OrdinalIgnoreCase) ||
+                Status.Contains("Без изменений", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Ok";
+            }
+
+            return "Neutral";
+        }
+    }
+}

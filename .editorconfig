@@ -1,0 +1,17 @@
+root = true
+
+[*.cs]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+dotnet_diagnostic.CA1822.severity = none
+
+# Services intentionally expose instance APIs for composition and future substitution.
+# The desktop UI deliberately formats user-facing values with the current Windows culture.
+dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1309.severity = none
+
+[tests/**/*.cs]
+# Method_Scenario_Result is the chosen naming convention for tests.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none

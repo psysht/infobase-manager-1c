@@ -1,0 +1,123 @@
+using InfobaseManager1C.Core.Domain;
+using Xunit;
+
+namespace InfobaseManager1C.Core.Tests;
+
+public sealed class IbasesDomainTests
+{
+    private readonly IbasesTextMutationService _mutations = new();
+
+    [Fact]
+    public void ChangeServer_ChangesAllMatchingRefsAndPreservesOtherParameters()
+    {
+        const string content =
+            "[Первая]\r\n" +
+            "Connect=Srvr=\"old-1\";Ref=\"sales\";ID=\"one\";\r\n" +
+            "Unknown=Keep\r\n" +
+            "[Вторая]\r\n" +
+            "Connect=Ref=\"SALES\";Locale=ru_RU;Srvr=\"old-2\";\r\n" +
+            "[Чужая]\r\n" +
+            "Connect=Srvr=\"untouched\";Ref=\"other\";\r\n";
+
+        var result = _mutations.ChangeServer(content, "sales", "new-server");
+
+        Assert.Equal(2, result.FoundCount);
+        Assert.Equal(2, result.ChangedCount);
+        Assert.Contains("Srvr=\"new-server\";Ref=\"sales\";ID=\"one\";", result.Content, StringComparison.Ordinal);
+        Assert.Contains("Ref=\"SALES\";Locale=ru_RU;Srvr=\"new-server\";", result.Content, StringComparison.Ordinal);
+        Assert.Contains("Unknown=Keep", result.Content, StringComparison.Ordinal);
+        Assert.Contains("Srvr=\"untouched\";Ref=\"other\";", result.Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ChangeServer_WhenAlreadyCorrect_DoesNotRewriteContent()
+    {
+        const string content = "[База]\n  Connect = Srvr=\"server\"; Ref = \"ref\"; Custom=1;\n";
+
+        var result = _mutations.ChangeServer(content, "ref", "SERVER");
+
+        Assert.True(result.WasFound);
+        Assert.False(result.HasChanges);
+        Assert.Equal(content, result.Content);
+    }
+
+    [Fact]
+    public void ChangeServer_DoesNotTreatRefAsRegex()
+    {
+        const string content =
+            "[A]\nConnect=Srvr=\"old\";Ref=\"base.1\";\n" +
+            "[B]\nConnect=Srvr=\"stay\";Ref=\"baseX1\";\n";
+
+        var result = _mutations.ChangeServer(content, "base.1", "new");
+
+        Assert.Contains("Srvr=\"new\";Ref=\"base.1\";", result.Content, StringComparison.Ordinal);
+        Assert.Contains("Srvr=\"stay\";Ref=\"baseX1\";", result.Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ServerDeletionIdentity_UsesRefEvenWhenServerChanged()
+    {
+        var selected = Identity(InfobaseConnectionKind.Server, server: "old", reference: "Sales");
+        var current = Identity(InfobaseConnectionKind.Server, server: "new", reference: "sales");
+
+        Assert.True(InfobaseIdentityComparer.IsSameLogicalBase(selected, current));
+        Assert.False(InfobaseIdentityComparer.AreEquivalent(selected, current));
+    }
+
+    [Fact]
+    public void FileDeletionIdentity_NormalizesSlashAndTrailingSeparator()
+    {
+        var selected = Identity(InfobaseConnectionKind.File, connection: @"C:\Bases\Sales\");
+        var current = Identity(InfobaseConnectionKind.File, connection: "c:/bases/sales");
+
+        Assert.True(InfobaseIdentityComparer.IsSameLogicalBase(selected, current));
+        Assert.True(InfobaseIdentityComparer.AreEquivalent(selected, current));
+    }
+
+    [Fact]
+    public void WebDeletionIdentity_NormalizesHostDefaultPortAndTrailingSlash()
+    {
+        var selected = Identity(InfobaseConnectionKind.Web, connection: "HTTPS://Example.COM:443/one/");
+        var current = Identity(InfobaseConnectionKind.Web, connection: "https://example.com/one");
+
+        Assert.True(InfobaseIdentityComparer.IsSameLogicalBase(selected, current));
+        Assert.True(InfobaseIdentityComparer.AreEquivalent(selected, current));
+    }
+
+    [Fact]
+    public void OtherSections_AreNeverLogicalMatchesForDeletion()
+    {
+        var selected = Identity(InfobaseConnectionKind.Other, body: "Custom=1");
+        var different = Identity(InfobaseConnectionKind.Other, body: "Custom=2");
+
+        Assert.False(InfobaseIdentityComparer.IsSameLogicalBase(selected, different));
+        Assert.False(InfobaseIdentityComparer.AreEquivalent(selected, different));
+    }
+
+    [Fact]
+    public void FindRemovalIndexes_RemovesEveryMatchingDuplicateAndKeepsOtherRefs()
+    {
+        var service = new InfobaseCollectionMutationService();
+        var current = new[]
+        {
+            Identity(InfobaseConnectionKind.Server, server: "old", reference: "sales"),
+            Identity(InfobaseConnectionKind.Server, server: "new", reference: "sales"),
+            Identity(InfobaseConnectionKind.Server, server: "old", reference: "accounting")
+        };
+        var selected = new[]
+        {
+            Identity(InfobaseConnectionKind.Server, server: "template", reference: "SALES")
+        };
+
+        var indexes = service.FindRemovalIndexes(current, selected);
+
+        Assert.Equal(new[] { 0, 1 }, indexes);
+    }
+
+    private static InfobaseIdentity Identity(
+        InfobaseConnectionKind kind,
+        string connection = "",
+        string server = "",
+        string reference = "",
+        string body = "") => new(kind, connection, server, reference, body);
+}

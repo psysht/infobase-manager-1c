@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>InfobaseManager1C.Wpf</RootNamespace>
+    <AssemblyName>InfobaseManager1C</AssemblyName>
+    <ApplicationIcon>..\..\assets\app-icon.ico</ApplicationIcon>
+    <Version>0.10.0</Version>
+    <AssemblyTitle>Менеджер списков баз 1С</AssemblyTitle>
+    <Product>Менеджер списков баз 1С</Product>
+    <Description>Управление эталонным списком и списками информационных баз пользователей Windows.</Description>
+    <Authors>Киселев Никита Евгеньевич</Authors>
+    <Copyright>Copyright © 2026 Киселев Никита Евгеньевич</Copyright>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InfobaseManager1C.Core\InfobaseManager1C.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\assets\app-icon.png" Link="app-icon.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\LICENSE" Link="LICENSE">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\runtime\ibases.example.v8i" Link="ibases.v8i">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\..\docs\USER_GUIDE.md" Link="HELP.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\runtime\appsettings.json" Link="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

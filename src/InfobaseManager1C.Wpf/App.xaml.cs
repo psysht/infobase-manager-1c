@@ -1,0 +1,86 @@
+using System.IO;
+using System.Text;
+using System.Windows;
+using InfobaseManager1C.Core.Security;
+using MessageBox = System.Windows.MessageBox;
+
+namespace InfobaseManager1C.Wpf;
+
+public partial class App : System.Windows.Application
+{
+    public App()
+    {
+        PrepareCrashLogSession();
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            WriteCrashLog("DispatcherUnhandledException", args.Exception);
+            MessageBox.Show(
+                $"Приложение завершилось с ошибкой.{Environment.NewLine}{Environment.NewLine}{args.Exception.Message}{Environment.NewLine}{Environment.NewLine}Подробности записаны в файл crash.log в каталоге с программой.",
+                "Ошибка запуска",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            args.Handled = true;
+            Shutdown(-1);
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception exception)
+            {
+                WriteCrashLog("AppDomainUnhandledException", exception);
+            }
+        };
+    }
+
+    private static void PrepareCrashLogSession()
+    {
+        try
+        {
+            var logPath = Path.Combine(AppContext.BaseDirectory, "crash.log");
+            var previousLogPath = Path.Combine(AppContext.BaseDirectory, "crash.previous.log");
+            var sessionHeader = $"Новый запуск: {DateTime.Now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}{new string('=', 80)}{Environment.NewLine}";
+
+            if (File.Exists(logPath) && new FileInfo(logPath).Length > 0)
+            {
+                File.Copy(logPath, previousLogPath, overwrite: true);
+                File.WriteAllText(logPath, sessionHeader, Encoding.UTF8);
+                return;
+            }
+
+            if (!File.Exists(logPath))
+            {
+                File.WriteAllText(logPath, sessionHeader, Encoding.UTF8);
+            }
+        }
+        catch
+        {
+            // Если не удалось подготовить лог, продолжаем обычный запуск.
+        }
+    }
+
+    private static void WriteCrashLog(string source, Exception exception)
+    {
+        try
+        {
+            var logPath = Path.Combine(AppContext.BaseDirectory, "crash.log");
+            var profilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var sanitizedException = SensitiveDataRedactor.ErrorMessage(
+                exception.ToString(),
+                Environment.UserName,
+                profilePath);
+            var content = new StringBuilder()
+                .AppendLine($"Timestamp: {DateTime.Now:yyyy-MM-dd HH:mm:ss}")
+                .AppendLine($"Source: {source}")
+                .AppendLine(sanitizedException)
+                .AppendLine(new string('-', 80))
+                .ToString();
+
+            File.AppendAllText(logPath, content, Encoding.UTF8);
+        }
+        catch
+        {
+            // Если даже лог не удалось записать, не блокируем стандартную обработку.
+        }
+    }
+}

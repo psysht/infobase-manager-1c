@@ -1,0 +1,183 @@
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Documents;
+using System.Windows.Media;
+using InfobaseManager1C.Wpf.Services;
+
+namespace InfobaseManager1C.Wpf;
+
+public partial class HelpWindow : Window
+{
+    public HelpWindow()
+    {
+        InitializeComponent();
+        LoadProgramInfo();
+        LoadHelpDocument();
+    }
+
+    private void LoadProgramInfo()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                      ?? assembly.GetName().Version?.ToString(3)
+                      ?? "не указана";
+        var copyright = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright
+                        ?? "Сведения о правообладателе не указаны";
+
+        ProgramInfoTextBlock.Text = $"Версия {version}  •  {copyright}";
+    }
+
+    private void LoadHelpDocument()
+    {
+        if (!File.Exists(AppPaths.HelpPath))
+        {
+            throw new FileNotFoundException("Файл пользовательской справки не найден.", AppPaths.HelpPath);
+        }
+
+        var lines = File.ReadAllLines(AppPaths.HelpPath);
+        HelpDocument.Blocks.Clear();
+
+        for (var index = 0; index < lines.Length;)
+        {
+            var line = lines[index].TrimEnd();
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                index++;
+                continue;
+            }
+
+            if (line.StartsWith("```", StringComparison.Ordinal))
+            {
+                index = AddCodeBlock(lines, index + 1);
+                continue;
+            }
+
+            if (line.StartsWith("### ", StringComparison.Ordinal))
+            {
+                HelpDocument.Blocks.Add(CreateHeading(line[4..], 16, new Thickness(0, 14, 0, 5)));
+                index++;
+                continue;
+            }
+
+            if (line.StartsWith("## ", StringComparison.Ordinal))
+            {
+                HelpDocument.Blocks.Add(CreateHeading(line[3..], 19, new Thickness(0, 20, 0, 7)));
+                index++;
+                continue;
+            }
+
+            if (line.StartsWith("# ", StringComparison.Ordinal))
+            {
+                HelpDocument.Blocks.Add(CreateHeading(line[2..], 24, new Thickness(0, 0, 0, 12)));
+                index++;
+                continue;
+            }
+
+            if (line.StartsWith("- ", StringComparison.Ordinal))
+            {
+                index = AddList(lines, index, TextMarkerStyle.Disc, IsBulletLine);
+                continue;
+            }
+
+            if (IsNumberedLine(line))
+            {
+                index = AddList(lines, index, TextMarkerStyle.Decimal, IsNumberedLine);
+                continue;
+            }
+
+            HelpDocument.Blocks.Add(new Paragraph(new Run(CleanInline(line)))
+            {
+                Margin = new Thickness(0, 0, 0, 9),
+                LineHeight = 21
+            });
+            index++;
+        }
+    }
+
+    private int AddList(
+        IReadOnlyList<string> lines,
+        int startIndex,
+        TextMarkerStyle markerStyle,
+        Func<string, bool> belongsToList)
+    {
+        var list = new System.Windows.Documents.List
+        {
+            MarkerStyle = markerStyle,
+            Margin = new Thickness(18, 0, 0, 10),
+            Padding = new Thickness(14, 0, 0, 0)
+        };
+
+        var index = startIndex;
+        while (index < lines.Count && belongsToList(lines[index].Trim()))
+        {
+            var text = markerStyle == TextMarkerStyle.Decimal
+                ? RemoveNumberPrefix(lines[index].Trim())
+                : lines[index].Trim()[2..];
+            list.ListItems.Add(new ListItem(new Paragraph(new Run(CleanInline(text)))
+            {
+                Margin = new Thickness(0, 0, 0, 4),
+                LineHeight = 20
+            }));
+            index++;
+        }
+
+        HelpDocument.Blocks.Add(list);
+        return index;
+    }
+
+    private int AddCodeBlock(IReadOnlyList<string> lines, int startIndex)
+    {
+        var content = new List<string>();
+        var index = startIndex;
+        while (index < lines.Count && !lines[index].TrimStart().StartsWith("```", StringComparison.Ordinal))
+        {
+            content.Add(lines[index]);
+            index++;
+        }
+
+        HelpDocument.Blocks.Add(new Paragraph(new Run(string.Join(Environment.NewLine, content)))
+        {
+            Margin = new Thickness(0, 2, 0, 12),
+            Padding = new Thickness(10, 8, 10, 8),
+            Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252)),
+            BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(208, 213, 221)),
+            BorderThickness = new Thickness(1),
+            FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+            FontSize = 13
+        });
+
+        return index < lines.Count ? index + 1 : index;
+    }
+
+    private static Paragraph CreateHeading(string text, double fontSize, Thickness margin)
+    {
+        return new Paragraph(new Run(CleanInline(text)))
+        {
+            Margin = margin,
+            FontSize = fontSize,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(16, 24, 40)),
+            KeepWithNext = true
+        };
+    }
+
+    private static bool IsBulletLine(string line) => line.StartsWith("- ", StringComparison.Ordinal);
+
+    private static bool IsNumberedLine(string line)
+    {
+        var dotIndex = line.IndexOf('.');
+        return dotIndex > 0 && dotIndex < 4 && line[..dotIndex].All(char.IsDigit) &&
+               line.Length > dotIndex + 1 && line[dotIndex + 1] == ' ';
+    }
+
+    private static string RemoveNumberPrefix(string line)
+    {
+        var dotIndex = line.IndexOf('.');
+        return dotIndex >= 0 ? line[(dotIndex + 1)..].TrimStart() : line;
+    }
+
+    private static string CleanInline(string text) => text.Replace("`", string.Empty, StringComparison.Ordinal);
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+}

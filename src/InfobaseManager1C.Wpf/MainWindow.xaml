@@ -1,0 +1,634 @@
+<Window x:Class="InfobaseManager1C.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Менеджер списков баз 1С"
+        Icon="app-icon.png"
+        Width="1280"
+        Height="820"
+        MinWidth="760"
+        MinHeight="520"
+        Background="#F3F6FA"
+        WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <DataTemplate x:Key="RowSelectionCheckBoxTemplate">
+      <CheckBox HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                ToolTip="Отметить строку для операции"
+                PreviewMouseLeftButtonDown="RowSelectionCheckBox_PreviewMouseLeftButtonDown"
+                IsChecked="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=IsSelected, Mode=TwoWay}" />
+    </DataTemplate>
+    <Style x:Key="PrimaryButtonStyle"
+           TargetType="Button"
+           BasedOn="{StaticResource PrimaryActionButtonStyle}" />
+    <Style x:Key="PanelStyle"
+           TargetType="Border"
+           BasedOn="{StaticResource PanelBorderStyle}" />
+  </Window.Resources>
+
+  <Grid Margin="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Margin="0,0,0,10">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Image Grid.Column="0"
+             Width="48"
+             Height="48"
+             Margin="2,0,12,0"
+             VerticalAlignment="Center"
+             Source="app-icon.png"
+             Stretch="Uniform"
+             ToolTip="Менеджер списков баз 1С" />
+      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+        <TextBlock FontSize="20"
+                   FontWeight="SemiBold"
+                   Text="Менеджер списков баз 1С" />
+        <TextBlock Margin="0,3,0,0"
+                   Foreground="#475467"
+                   Text="Добавление, изменение и удаление баз у пользователей Windows" />
+      </StackPanel>
+      <Button Grid.Column="2"
+              Width="130"
+              Margin="8,0,8,0"
+              Click="ReloadButton_Click"
+              ToolTip="Перечитать эталонный список и списки баз пользователей Windows"
+              Content="Обновить" />
+      <Button Grid.Column="3"
+              Width="150"
+              Click="HelpButton_Click"
+              ToolTip="Открыть справку и сведения о лицензии"
+              Content="Справка и лицензия" />
+    </Grid>
+
+    <ScrollViewer Grid.Row="1"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Auto">
+    <TabControl MinWidth="1000"
+                MinHeight="560"
+                x:Name="MainTabControl"
+                SelectedIndex="0">
+      <TabItem Header="Массовые операции">
+        <Grid Margin="12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0"
+                  Margin="0,0,0,10"
+                  Style="{StaticResource TopContextBorderStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource TopContextTitleStyle}"
+                           Text="Выберите базы для операции" />
+                <TextBlock Margin="0,4,0,0"
+                           Style="{StaticResource TopContextSecondaryTextStyle}"
+                           Text="Затем в окне предпросмотра выберите пользователей Windows и укажите, что изменить: имя базы, сервер, путь, URL или дополнительные параметры."
+                           />
+              </StackPanel>
+              <StackPanel Grid.Column="1"
+                          Margin="18,0,0,0"
+                          VerticalAlignment="Center"
+                          Orientation="Horizontal">
+                <RadioButton x:Name="TemplateSourceRadioButton"
+                             Margin="0,0,18,0"
+                             IsChecked="True"
+                             Checked="TemplateSourceRadioButton_Checked"
+                             ToolTip="Показать базы из эталонного списка"
+                             Content="Из эталона" />
+                <RadioButton x:Name="ManualSourceRadioButton"
+                             Checked="ManualSourceRadioButton_Checked"
+                             ToolTip="Показать временный ручной список баз"
+                             Content="Вручную" />
+                <RadioButton x:Name="ActiveProfileSourceRadioButton"
+                             Margin="12,0,0,0"
+                             Checked="ActiveProfileSourceRadioButton_Checked"
+                             ToolTip="Показать базы выбранного пользователя Windows, включая отсутствующие в эталоне"
+                             Content="Из пользователя" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="280" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Margin="0,0,10,0"
+                       VerticalAlignment="Center"
+                       Text="Поиск:" />
+            <TextBox Grid.Column="1"
+                     x:Name="AddSearchTextBox"
+                     VerticalContentAlignment="Center"
+                     TextChanged="AddSearchTextBox_TextChanged"
+                     ToolTip="Поиск по имени, типу, Ref и подключению" />
+            <WrapPanel Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center">
+              <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Text="Типы:" />
+              <CheckBox x:Name="AddFilterServerCheckBox" Margin="0,0,10,0" IsChecked="True" Checked="AddFilterChanged" Unchecked="AddFilterChanged" Content="Серверные" />
+              <CheckBox x:Name="AddFilterFileCheckBox" Margin="0,0,10,0" IsChecked="True" Checked="AddFilterChanged" Unchecked="AddFilterChanged" Content="Файловые" />
+              <CheckBox x:Name="AddFilterWebCheckBox" Margin="0,0,10,0" IsChecked="True" Checked="AddFilterChanged" Unchecked="AddFilterChanged" Content="Web" />
+              <CheckBox x:Name="AddFilterOtherCheckBox" IsChecked="True" Checked="AddFilterChanged" Unchecked="AddFilterChanged" Content="Другие" />
+            </WrapPanel>
+            <Button Grid.Column="3"
+                    Width="120"
+                    Margin="12,0,8,0"
+                    Click="SelectAllAddButton_Click"
+                    ToolTip="Выбрать все показанные базы"
+                    Content="Выбрать все" />
+            <Button Grid.Column="4"
+                    Width="120"
+                    Margin="0,0,8,0"
+                    Click="ClearAddButton_Click"
+                    ToolTip="Снять выделение со всех баз"
+                    Content="Очистить выбор" />
+            <TextBlock Grid.Column="5"
+                       x:Name="AddCountTextBlock"
+                       VerticalAlignment="Center"
+                       Foreground="#475467"
+                       Text="Показано: 0" />
+          </Grid>
+
+          <Grid Grid.Row="2" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       x:Name="AddSourceDescriptionTextBlock"
+                       VerticalAlignment="Center"
+                       Foreground="#667085"
+                       Text="Отмечайте базы флажками. Также доступны Ctrl и Shift."
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="SourceModeTextBlock"
+                       Visibility="Collapsed"
+                       Text="Источник: эталонный список" />
+            <Button Grid.Column="1"
+                    x:Name="ManualNewSourceButton"
+                    Width="135"
+                    Margin="8,0,8,0"
+                    Visibility="Collapsed"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Click="ManualNewSourceButton_Click"
+                    ToolTip="Создать временную запись базы вручную"
+                    Content="Новая вручную" />
+            <Button Grid.Column="2"
+                    x:Name="ManualEditSourceButton"
+                    Width="125"
+                    Margin="0,0,8,0"
+                    Visibility="Collapsed"
+                    Click="ManualEditSourceButton_Click"
+                    ToolTip="Редактировать выбранную временную запись"
+                    Content="Редактировать" />
+            <Button Grid.Column="3"
+                    x:Name="ManualDuplicateSourceButton"
+                    Width="125"
+                    Margin="0,0,8,0"
+                    Visibility="Collapsed"
+                    Click="ManualDuplicateSourceButton_Click"
+                    ToolTip="Создать копию выбранной временной записи"
+                    Content="Создать копию" />
+            <Button Grid.Column="4"
+                    x:Name="ManualDeleteSourceButton"
+                    Width="110"
+                    Margin="0,0,8,0"
+                    Visibility="Collapsed"
+                    Style="{StaticResource DangerActionButtonStyle}"
+                    Click="ManualDeleteSourceButton_Click"
+                    ToolTip="Удалить выбранные временные записи"
+                    Content="Удалить" />
+            <Button Grid.Column="5"
+                    x:Name="ManualClearSourceButton"
+                    Width="125"
+                    Visibility="Collapsed"
+                    Click="ManualClearSourceButton_Click"
+                    ToolTip="Очистить временный ручной список"
+                    Content="Очистить список" />
+          </Grid>
+
+          <DataGrid Grid.Row="3"
+                    x:Name="AddGrid"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True"
+                    ItemsSource="{Binding AddableBases}"
+                    SelectionMode="Extended"
+                    SelectionChanged="AddGrid_SelectionChanged"
+                    MouseDoubleClick="AddGrid_MouseDoubleClick"
+                    KeyDown="AddGrid_KeyDown"
+                    ToolTip="Выберите базы для добавления или изменения у пользователей Windows">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Width="34" MinWidth="34" MaxWidth="34" CanUserResize="False" Header="✓" CellTemplate="{StaticResource RowSelectionCheckBoxTemplate}" />
+              <DataGridTextColumn Width="1.8*" Binding="{Binding Name}" Header="Имя базы" />
+              <DataGridTextColumn Width="100" Binding="{Binding ConnectTypeLabel}" Header="Тип" />
+              <DataGridTextColumn Width="1.1*" Binding="{Binding Ref}" Header="Ref" />
+              <DataGridTextColumn Width="1.8*" Binding="{Binding ConnectValue}" Header="Подключение" />
+              <DataGridTextColumn Width="170" Binding="{Binding CurrentProfileStatusLabel}" Header="У вас" />
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <Border Grid.Row="4"
+                  Margin="0,10,0,0"
+                  Style="{StaticResource ActionBarBorderStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="AddSelectionTextBlock"
+                         VerticalAlignment="Center"
+                         Foreground="#344054"
+                         TextWrapping="NoWrap"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+              <Button Grid.Column="1"
+                      x:Name="DeleteBasesFromProfilesButton"
+                      Width="210"
+                      Margin="12,0,8,0"
+                      Style="{StaticResource DangerActionButtonStyle}"
+                      Click="DeleteBasesFromProfilesButton_Click"
+                      ToolTip="Выбрать пользователей Windows и удалить у них отмеченные базы"
+                      Content="Удалить базы..." />
+              <Button Grid.Column="2"
+                      Width="270"
+                      Style="{StaticResource PrimaryButtonStyle}"
+                      Click="AddBasesButton_Click"
+                      ToolTip="Открыть предпросмотр, выбрать пользователей Windows и параметры изменения"
+                      Content="Добавить или изменить..." />
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Базы пользователей">
+        <Grid Margin="12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0"
+                  Margin="0,0,0,10"
+                  Style="{StaticResource TopContextBorderStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="300" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Margin="0,0,10,0"
+                             Style="{StaticResource TopContextTitleStyle}"
+                             Text="Пользователь Windows:" />
+                  <ComboBox Grid.Column="1"
+                            x:Name="UsersComboBox"
+                            VerticalContentAlignment="Center"
+                            DisplayMemberPath="DisplayLabel"
+                            ItemsSource="{Binding UserProfiles}"
+                            SelectedItem="{Binding SelectedUserProfile, Mode=TwoWay}"
+                            SelectionChanged="UsersComboBox_SelectionChanged"
+                            ToolTip="Выберите пользователя Windows, список баз которого нужно открыть" />
+                </Grid>
+                <TextBlock Margin="0,4,0,0"
+                           Style="{StaticResource TopContextSecondaryTextStyle}"
+                           TextWrapping="NoWrap"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding SelectedUserProfilePath, Mode=OneWay}">
+                  <Run Foreground="#475467" Text="{Binding SelectedUserProfileFileStatus, Mode=OneWay}" />
+                  <Run Text=" · " />
+                  <Run Text="{Binding SelectedUserProfilePath, Mode=OneWay}" />
+                </TextBlock>
+              </StackPanel>
+              <StackPanel Grid.Column="1"
+                          VerticalAlignment="Center"
+                          Orientation="Horizontal">
+                <Button Width="120"
+                        Margin="0,0,8,0"
+                        Click="ReloadUsersButton_Click"
+                        ToolTip="Обновить список пользователей Windows и перечитать их файлы ibases.v8i"
+                        Content="Обновить" />
+                <Button x:Name="CreateUserIbasesButton"
+                        Width="165"
+                        Margin="0,0,8,0"
+                        Visibility="Collapsed"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Click="CreateUserIbasesButton_Click"
+                        ToolTip="Создать пустой файл ibases.v8i для выбранного пользователя Windows"
+                        Content="Создать файл" />
+                <Button x:Name="OpenUserIbasesButton"
+                        Width="160"
+                        Margin="0,0,8,0"
+                        Click="OpenSelectedUserProfileFileButton_Click"
+                        ToolTip="Открыть ibases.v8i выбранного пользователя в Блокноте"
+                        Content="Открыть файл" />
+                <Button x:Name="UserBackupsButton"
+                        Width="175"
+                        Click="OpenUserBackupsButton_Click"
+                        ToolTip="Просмотреть, восстановить или удалить резервные копии выбранного пользователя Windows"
+                        Content="Резервные копии..." />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="280" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Margin="0,0,10,0"
+                       VerticalAlignment="Center"
+                       Text="Поиск:" />
+            <TextBox Grid.Column="1"
+                     x:Name="UserProfileBasesSearchTextBox"
+                     VerticalContentAlignment="Center"
+                     TextChanged="UserProfileBasesSearchTextBox_TextChanged"
+                     ToolTip="Поиск по имени базы, типу, Ref и подключению" />
+            <WrapPanel Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center">
+              <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Text="Типы:" />
+              <CheckBox x:Name="UserFilterServerCheckBox" Margin="0,0,10,0" IsChecked="True" Checked="UserFilterChanged" Unchecked="UserFilterChanged" Content="Серверные" />
+              <CheckBox x:Name="UserFilterFileCheckBox" Margin="0,0,10,0" IsChecked="True" Checked="UserFilterChanged" Unchecked="UserFilterChanged" Content="Файловые" />
+              <CheckBox x:Name="UserFilterWebCheckBox" Margin="0,0,10,0" IsChecked="True" Checked="UserFilterChanged" Unchecked="UserFilterChanged" Content="Web" />
+              <CheckBox x:Name="UserFilterOtherCheckBox" IsChecked="True" Checked="UserFilterChanged" Unchecked="UserFilterChanged" Content="Другие" />
+            </WrapPanel>
+            <TextBlock Grid.Column="4"
+                       x:Name="UserProfileBasesCountTextBlock"
+                       Margin="12,0,0,0"
+                       VerticalAlignment="Center"
+                       Foreground="#475467"
+                       Text="Показано: 0" />
+          </Grid>
+
+          <DataGrid Grid.Row="2"
+                    x:Name="UserProfileBasesGrid"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True"
+                    ItemsSource="{Binding UserProfileSections}"
+                    SelectionMode="Extended"
+                    SelectionChanged="UserProfileBasesGrid_SelectionChanged"
+                    MouseDoubleClick="UserProfileBasesGrid_MouseDoubleClick"
+                    ToolTip="Отмечайте базы флажками; также можно использовать Ctrl или Shift. Двойной щелчок открывает редактирование.">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Width="34" MinWidth="34" MaxWidth="34" CanUserResize="False" Header="✓" CellTemplate="{StaticResource RowSelectionCheckBoxTemplate}" />
+              <DataGridTextColumn Width="1.8*" Binding="{Binding Name}" Header="Имя базы" />
+              <DataGridTextColumn Width="110" Binding="{Binding ConnectTypeLabel}" Header="Тип" />
+              <DataGridTextColumn Width="1.1*" Binding="{Binding Ref}" Header="Ref" />
+              <DataGridTextColumn Width="2*" Binding="{Binding ConnectValue}" Header="Подключение" />
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <Border Grid.Row="3"
+                  Margin="0,10,0,0"
+                  Style="{StaticResource ActionBarBorderStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="UserProfileBasesSummaryTextBlock"
+                         Margin="0,0,12,0"
+                         VerticalAlignment="Center"
+                         Foreground="#344054"
+                         TextWrapping="NoWrap"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+              <Button Grid.Column="1"
+                      x:Name="NewUserBaseButton"
+                      Width="145"
+                      Margin="0,0,8,0"
+                      Style="{StaticResource PrimaryButtonStyle}"
+                      Click="OpenUserProfileNewButton_Click"
+                      ToolTip="Создать базу вручную для выбранного пользователя"
+                      Content="Новая запись" />
+              <Button Grid.Column="2"
+                      x:Name="AddTemplateToUserButton"
+                      Width="165"
+                      Margin="0,0,8,0"
+                      Style="{StaticResource PrimaryButtonStyle}"
+                      Click="AddTemplateToSelectedUserButton_Click"
+                      ToolTip="Выбрать базы из эталона и добавить выбранному пользователю"
+                      Content="Добавить из эталона" />
+              <Button Grid.Column="3"
+                      x:Name="EditUserBaseButton"
+                      Width="145"
+                      Margin="0,0,8,0"
+                      Click="OpenUserProfileEditButton_Click"
+                      ToolTip="Изменить выбранную базу"
+                      Content="Редактировать" />
+              <Button Grid.Column="4"
+                      x:Name="DeleteUserBaseButton"
+                      Width="145"
+                      Style="{StaticResource DangerActionButtonStyle}"
+                      Click="DeleteUserProfileBaseButton_Click"
+                      ToolTip="Удалить выбранные базы у указанного пользователя"
+                      Content="Удалить" />
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Эталонный список">
+        <Grid Margin="12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <Border Grid.Row="0"
+                  Margin="0,0,0,10"
+                  Style="{StaticResource TopContextBorderStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0" Margin="0,0,18,0" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource TopContextTitleStyle}"
+                           Text="Эталонный файл:" />
+                <TextBlock Margin="0,4,0,0"
+                           Style="{StaticResource TopContextSecondaryTextStyle}"
+                           Text="{Binding SourcePath}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="1"
+                          VerticalAlignment="Center"
+                          Orientation="Horizontal">
+                <Button Width="150"
+                        Margin="0,0,8,0"
+                        Click="CheckTemplateFileButton_Click"
+                        ToolTip="Проверить эталонный файл"
+                        Content="Проверить файл" />
+                <Button Width="150"
+                        Margin="0,0,8,0"
+                        Click="SortTemplateButton_Click"
+                        ToolTip="Отсортировать записи в файле по имени и сохранить"
+                        Content="Сортировать файл" />
+                <Button Width="150"
+                        Margin="0,0,8,0"
+                        Click="OpenTemplateListInNotepad_Click"
+                        ToolTip="Открыть эталонный файл ibases.v8i в Блокноте"
+                        Content="Открыть файл" />
+                <Button Width="175"
+                        Click="OpenTemplateBackupsButton_Click"
+                        ToolTip="Просмотреть, восстановить или удалить резервные копии эталонного файла"
+                        Content="Резервные копии..." />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="280" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="0,0,10,0" VerticalAlignment="Center" Text="Поиск:" />
+            <TextBox Grid.Column="1"
+                     x:Name="TemplateSearchTextBox"
+                     Margin="0,0,14,0"
+                     VerticalContentAlignment="Center"
+                     TextChanged="TemplateSearchTextBox_TextChanged"
+                     ToolTip="Поиск по имени, типу, Ref и подключению" />
+            <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+              <TextBlock Margin="0,0,10,0" Text="Типы:" />
+              <CheckBox x:Name="TemplateFilterServerCheckBox" Margin="0,0,12,0" IsChecked="True" Checked="TemplateFilterChanged" Unchecked="TemplateFilterChanged" Content="Серверные" />
+              <CheckBox x:Name="TemplateFilterFileCheckBox" Margin="0,0,12,0" IsChecked="True" Checked="TemplateFilterChanged" Unchecked="TemplateFilterChanged" Content="Файловые" />
+              <CheckBox x:Name="TemplateFilterWebCheckBox" Margin="0,0,12,0" IsChecked="True" Checked="TemplateFilterChanged" Unchecked="TemplateFilterChanged" Content="Web" />
+              <CheckBox x:Name="TemplateFilterOtherCheckBox" IsChecked="True" Checked="TemplateFilterChanged" Unchecked="TemplateFilterChanged" Content="Другие" />
+            </WrapPanel>
+            <TextBlock Grid.Column="4"
+                       x:Name="TemplateCountTextBlock"
+                       VerticalAlignment="Center"
+                       Foreground="#475467"
+                       Text="Показано: 0" />
+          </Grid>
+
+          <DataGrid Grid.Row="2"
+                      x:Name="TemplateGrid"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      ItemsSource="{Binding TemplateSections}"
+                      SelectionMode="Extended"
+                      SelectionChanged="TemplateGrid_SelectionChanged"
+                      MouseDoubleClick="TemplateGrid_MouseDoubleClick"
+                      KeyDown="TemplateGrid_KeyDown"
+                      PreviewMouseRightButtonDown="TemplateGrid_PreviewMouseRightButtonDown"
+                      ToolTip="Отмечайте записи флажками; также можно использовать Ctrl или Shift. Двойной щелчок открывает редактирование.">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Width="34" MinWidth="34" MaxWidth="34" CanUserResize="False" Header="✓" CellTemplate="{StaticResource RowSelectionCheckBoxTemplate}" />
+                <DataGridTextColumn Width="1.8*" MinWidth="220" Binding="{Binding Name}" Header="Имя базы" />
+                <DataGridTextColumn Width="105" MinWidth="95" Binding="{Binding ConnectTypeLabel}" Header="Тип" />
+                <DataGridTextColumn Width="1.1*" MinWidth="140" Binding="{Binding Ref}" Header="Ref" />
+                <DataGridTextColumn Width="1.8*" MinWidth="260" Binding="{Binding ConnectValue}" Header="Подключение" />
+              </DataGrid.Columns>
+          </DataGrid>
+
+          <Border Grid.Row="3"
+                  Margin="0,10,0,0"
+                  Style="{StaticResource ActionBarBorderStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="TemplateActionSummaryTextBlock"
+                         Margin="0,0,16,0"
+                         VerticalAlignment="Center"
+                         Foreground="#344054"
+                         TextWrapping="NoWrap"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"
+                         Text="Выберите запись для редактирования, создания копии или удаления." />
+              <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" HorizontalAlignment="Left" Orientation="Horizontal">
+                  <Button Width="150" Margin="0,0,8,0" Style="{StaticResource PrimaryButtonStyle}" Click="NewTemplateButton_Click" ToolTip="Создать запись в эталонном списке" Content="Новая запись" />
+                  <Button Width="150" Margin="0,0,8,0" Click="EditTemplateButton_Click" ToolTip="Редактировать выбранную запись" Content="Редактировать" />
+                  <Button Width="150" Margin="0,0,8,0" Click="DuplicateTemplateButton_Click" ToolTip="Создать копию выбранной записи" Content="Создать копию" />
+                  <Button x:Name="DeleteTemplateButton" Width="150" Style="{StaticResource DangerActionButtonStyle}" Click="DeleteTemplateButton_Click" ToolTip="Удалить выбранные записи из эталона" Content="Удалить" />
+                </StackPanel>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
+    </TabControl>
+    </ScrollViewer>
+
+    <Grid Grid.Row="2" Margin="0,10,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0"
+              Style="{StaticResource StatusBorderStyle}">
+        <TextBlock Foreground="#344054">
+          <Run FontWeight="SemiBold" Text="Последнее действие: " />
+          <Run Text="{Binding StatusText}" />
+        </TextBlock>
+      </Border>
+      <Button Grid.Column="1"
+              Width="120"
+              Margin="12,0,0,0"
+              Click="CloseButton_Click"
+              ToolTip="Закрыть программу"
+              Content="Закрыть" />
+    </Grid>
+
+    <Grid Visibility="Collapsed">
+      <TextBox x:Name="ProfilesSearchTextBox" />
+      <CheckBox x:Name="ProfilesOnlyWithFileCheckBox" />
+      <DataGrid x:Name="ProfilesGrid" ItemsSource="{Binding UserProfiles}" SelectionMode="Extended">
+        <DataGrid.Columns>
+          <DataGridTextColumn Binding="{Binding Name}" />
+          <DataGridTextColumn Binding="{Binding IbasesPath}" />
+          <DataGridTextColumn Binding="{Binding FileStatusLabel}" />
+        </DataGrid.Columns>
+      </DataGrid>
+      <TextBlock x:Name="ProfilesCountTextBlock" />
+      <TextBlock x:Name="ProfilesSummaryTextBlock" />
+      <TextBlock x:Name="GlobalInfoTextBlock" />
+    </Grid>
+  </Grid>
+</Window>

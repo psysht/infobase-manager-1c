@@ -1,0 +1,29 @@
+# Build output
+**/bin/
+**/obj/
+publish/
+artifacts/
+TestResults/
+coverage/
+StrykerOutput/
+
+# Local runtime data
+runtime/ibases.v8i
+runtime/appsettings.local.json
+*.bak
+crash*.log
+wpf_*_log_*.txt
+
+# IDE and OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+
+# Local tooling
+.dotnet/
+.dotnet-home/
+tmp-*/

@@ -1,0 +1,226 @@
+<Window x:Class="InfobaseManager1C.Wpf.UserProfileSectionEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Редактирование базы пользователя"
+        Width="780"
+        Height="780"
+        MinWidth="620"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="#F3F6FA">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+  </Window.Resources>
+
+  <Grid Margin="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Grid.Row="0"
+               Margin="0,0,0,10"
+               FontSize="20"
+               FontWeight="SemiBold"
+               Text="Редактор базы пользователя Windows" />
+
+    <TabControl Grid.Row="1">
+      <TabItem Header="Поля">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="12">
+            <TextBlock Margin="0,0,0,6"
+                       Text="Наименование базы:" />
+            <TextBox Margin="0,0,0,14"
+                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Margin="0,0,0,8"
+                       Text="Тип подключения:" />
+
+            <GroupBox Margin="0,0,0,12"
+                      Header="Расположение базы">
+              <StackPanel Margin="10,8,10,10">
+                <RadioButton Margin="0,0,0,8"
+                             Checked="FileType_Checked"
+                             Content="На этом компьютере или в локальной сети"
+                             IsChecked="{Binding IsFileSelected, Mode=OneWay}" />
+                <RadioButton Margin="0,0,0,8"
+                             Checked="WebType_Checked"
+                             Content="На web-сервере"
+                             IsChecked="{Binding IsWebSelected, Mode=OneWay}" />
+                <RadioButton Margin="0,0,0,8"
+                             Checked="ServerType_Checked"
+                             Content="На сервере 1С:Предприятия"
+                             IsChecked="{Binding IsServerSelected, Mode=OneWay}" />
+                <RadioButton Checked="OtherType_Checked"
+                             Content="Другая запись"
+                             IsChecked="{Binding IsOtherSelected, Mode=OneWay}" />
+              </StackPanel>
+            </GroupBox>
+
+            <Border Margin="0,0,0,12"
+                    Style="{StaticResource InfoBorderStyle}">
+              <TextBlock Foreground="#1D4ED8"
+                         Text="{Binding TypeHint}"
+                         TextWrapping="Wrap" />
+            </Border>
+
+            <Border Margin="0,0,0,12"
+                    Style="{StaticResource PanelBorderStyle}"
+                    Visibility="{Binding IsFileSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0"
+                           Margin="0,0,0,6"
+                           Text="Каталог информационной базы:" />
+                <Grid Grid.Row="1">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Grid.Column="0"
+                           Margin="0,0,8,0"
+                           Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}" />
+                  <Button Grid.Column="1"
+                          Width="42"
+                          Click="BrowseFolderButton_Click"
+                          ToolTip="Выбрать папку файловой базы"
+                          Content="..." />
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Margin="0,0,0,12"
+                    Style="{StaticResource PanelBorderStyle}"
+                    Visibility="{Binding IsWebSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0"
+                           Margin="0,0,0,6"
+                           Text="Адрес информационной базы:" />
+                <TextBox Grid.Row="1"
+                         Text="{Binding WebUrl, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+            </Border>
+
+            <Border Margin="0,0,0,12"
+                    Style="{StaticResource PanelBorderStyle}"
+                    Visibility="{Binding IsServerSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0"
+                           Margin="0,0,0,6"
+                           Text="Кластер серверов:" />
+                <TextBox Grid.Row="1"
+                         Margin="0,0,0,10"
+                         Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Row="2"
+                           Margin="0,0,0,6"
+                           Text="Имя информационной базы (Ref):" />
+                <TextBox Grid.Row="3"
+                         Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+            </Border>
+
+            <Border Margin="0,0,0,12"
+                    Style="{StaticResource PanelBorderStyle}"
+                    Visibility="{Binding IsOtherSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="220" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0"
+                           Margin="0,0,0,6"
+                           Text="Тело блока:" />
+                <TextBox Grid.Row="1"
+                         AcceptsReturn="True"
+                         FontFamily="Consolas"
+                         FontSize="13"
+                         HorizontalScrollBarVisibility="Auto"
+                         VerticalScrollBarVisibility="Auto"
+                         TextWrapping="NoWrap"
+                         Text="{Binding RawBody, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+            </Border>
+
+            <Grid Margin="0,0,0,4">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="180" />
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0"
+                         Margin="0,0,0,8"
+                         Text="Дополнительные строки (необязательно):" />
+              <TextBox Grid.Row="1"
+                       AcceptsReturn="True"
+                       FontFamily="Consolas"
+                       FontSize="13"
+                       HorizontalScrollBarVisibility="Auto"
+                       VerticalScrollBarVisibility="Auto"
+                       TextWrapping="NoWrap"
+                       Text="{Binding AdditionalBody, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Предпросмотр">
+        <Grid Margin="12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0"
+                     Margin="0,0,0,8"
+                     Foreground="#475467"
+                     Text="Итоговый блок будет сохранен в профиль пользователя именно в таком виде." />
+          <TextBox Grid.Row="1"
+                   IsReadOnly="True"
+                   AcceptsReturn="True"
+                   FontFamily="Consolas"
+                   FontSize="13"
+                   HorizontalScrollBarVisibility="Auto"
+                   VerticalScrollBarVisibility="Auto"
+                   TextWrapping="NoWrap"
+                   Text="{Binding PreviewBody, Mode=OneWay}" />
+        </Grid>
+      </TabItem>
+    </TabControl>
+
+    <Grid Grid.Row="2"
+          Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Grid.Column="0"
+                 VerticalAlignment="Center"
+                 Foreground="#475467"
+                 Text="После сохранения запись сразу попадет в файл выбранного профиля Windows." />
+      <Button Grid.Column="1"
+              Width="150"
+              Margin="8,0,0,0"
+              Click="SaveButton_Click"
+              Style="{StaticResource PrimaryActionButtonStyle}"
+              Content="Сохранить" />
+      <Button Grid.Column="2"
+              Width="120"
+              Margin="8,0,0,0"
+              Click="CancelButton_Click"
+              Content="Отмена" />
+    </Grid>
+  </Grid>
+</Window>
