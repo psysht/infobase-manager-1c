@@ -4,6 +4,8 @@
 
 Текущая версия: **0.10.0**.
 
+[![Windows CI](https://github.com/psysht/infobase-manager-1c/actions/workflows/ci.yml/badge.svg)](https://github.com/psysht/infobase-manager-1c/actions/workflows/ci.yml)
+
 ## Возможности
 
 - добавление и изменение баз у одного или нескольких пользователей Windows;

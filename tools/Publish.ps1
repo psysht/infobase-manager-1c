@@ -2,7 +2,8 @@
 param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
-    [string]$Runtime = "win-x64"
+    [string]$Runtime = "win-x64",
+    [string]$OutputPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,7 +11,13 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $projectPath = Join-Path $projectRoot "src\InfobaseManager1C.Wpf\InfobaseManager1C.Wpf.csproj"
 $stagingPath = Join-Path $projectRoot "artifacts\publish\$Runtime"
-$destinationPath = Join-Path $projectRoot "publish\$Runtime"
+$destinationPath = if ([string]::IsNullOrWhiteSpace($OutputPath)) {
+    Join-Path $projectRoot "publish\$Runtime"
+} elseif ([IO.Path]::IsPathRooted($OutputPath)) {
+    [IO.Path]::GetFullPath($OutputPath)
+} else {
+    [IO.Path]::GetFullPath((Join-Path $projectRoot $OutputPath))
+}
 $protectedFiles = @("ibases.v8i", "appsettings.json", "crash.log")
 
 if (Test-Path -LiteralPath $stagingPath) {

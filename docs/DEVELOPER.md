@@ -44,6 +44,20 @@ tools\Test.cmd
 
 Команда формирует HTML-отчет в `TestResults\run-*\coverage-report` и требует не менее 75% покрытия строк Core.
 
+## GitHub Actions
+
+Workflow `.github/workflows/ci.yml` запускается при каждом push в `main`, для pull request и вручную со вкладки `Actions`.
+Он работает на чистом Windows runner и выполняет те же основные проверки, что `tools\Test.cmd`:
+
+- Release-сборку без предупреждений;
+- проверку форматирования;
+- автоматические тесты и минимальное покрытие строк Core 75%;
+- публикацию framework-dependent сборки Windows x64;
+- проверку дистрибутива на рабочие данные и внутренние адреса.
+
+После успешного запуска GitHub сохраняет на 14 дней два артефакта: ZIP программы и HTML-отчет покрытия.
+Workflow не подписывает EXE и не выполняет интерактивную проверку WPF-интерфейса.
+
 Мутационное тестирование критичной доменной логики:
 
 ```cmd
@@ -69,9 +83,11 @@ src\InfobaseManager1C.Wpf\bin\Release\net8.0-windows\InfobaseManager1C.exe
 Публикация Windows x64:
 
 ```powershell
-dotnet publish .\src\InfobaseManager1C.Wpf\InfobaseManager1C.Wpf.csproj `
-  -c Release -r win-x64 --self-contained false -o .\publish\win-x64
+.\tools\Publish.ps1 -Configuration Release -Runtime win-x64
 ```
+
+Для изолированной проверки можно передать `-OutputPath`. Это не затронет рабочий каталог `publish\win-x64`,
+в котором сценарий по умолчанию сохраняет существующие `ibases.v8i`, настройки, журналы и резервные копии.
 
 Локальный сценарий запуска:
 
