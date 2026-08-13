@@ -8,6 +8,9 @@ namespace InfobaseManager1C.Wpf;
 
 public partial class App : System.Windows.Application
 {
+    private const string SmokeTestArgument = "--smoke-test";
+    private const string SmokeTestMarkerFileName = "smoke-test.ok";
+
     public App()
     {
         PrepareCrashLogSession();
@@ -31,6 +34,30 @@ public partial class App : System.Windows.Application
                 WriteCrashLog("AppDomainUnhandledException", exception);
             }
         };
+    }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        var smokeTest = e.Args.Contains(SmokeTestArgument, StringComparer.OrdinalIgnoreCase);
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+
+        if (smokeTest)
+        {
+            mainWindow.ContentRendered += (_, _) => CompleteSmokeTest(mainWindow);
+        }
+
+        mainWindow.Show();
+    }
+
+    private void CompleteSmokeTest(Window mainWindow)
+    {
+        var markerPath = Path.Combine(AppContext.BaseDirectory, SmokeTestMarkerFileName);
+        File.WriteAllText(markerPath, "Main window rendered successfully.", new UTF8Encoding(false));
+        mainWindow.Close();
+        Shutdown(0);
     }
 
     private static void PrepareCrashLogSession()

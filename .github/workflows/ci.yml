@@ -41,6 +41,10 @@ jobs:
         shell: pwsh
         run: ./tools/Verify-PublicDistribution.ps1 -Path ./publish/win-x64
 
+      - name: Smoke test application startup
+        shell: pwsh
+        run: ./tools/SmokeTest.ps1 -Path ./publish/win-x64 -TimeoutSeconds 30
+
       - name: Read application version
         shell: pwsh
         run: |
