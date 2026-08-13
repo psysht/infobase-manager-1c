@@ -37,11 +37,12 @@ public partial class MainWindow : Window
     {
         var profileService = new ProfileService();
         var parserService = new IbasesParserService();
+        var mutationService = new IbaseMutationService(profileService, parserService);
         _configService = new ConfigService();
-        _previewMutationService = new IbaseMutationService(profileService, parserService);
+        _previewMutationService = mutationService;
         _viewModel = new MainWindowViewModel(
             parserService,
-            new IbaseMutationService(profileService, parserService),
+            mutationService,
             _configService,
             new ShellService(),
             profileService);
