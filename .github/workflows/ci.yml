@@ -22,12 +22,12 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 8.0.x
+          global-json-file: ./global.json
 
       - name: Build, format, test and measure coverage
         shell: pwsh
@@ -58,7 +58,7 @@ jobs:
           Compress-Archive -Path ./publish/win-x64/* -DestinationPath $archive -CompressionLevel Optimal
 
       - name: Upload Windows x64 archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: InfobaseManager1C-win-x64-${{ env.APP_VERSION }}
           path: artifacts/InfobaseManager1C-win-x64-${{ env.APP_VERSION }}.zip
@@ -66,7 +66,7 @@ jobs:
           retention-days: 14
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Core-coverage-report
           path: TestResults/**/coverage-report/

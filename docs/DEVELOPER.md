@@ -5,6 +5,7 @@
 - C# / .NET 8;
 - WPF;
 - целевая платформа `net8.0-windows`;
+- версия .NET SDK зафиксирована в `global.json`, чтобы локальная и CI-сборки использовали одинаковые анализаторы;
 - Solution `InfobaseManager1C.sln`;
 - Core-проект `src/InfobaseManager1C.Core`;
 - WPF-проект `src/InfobaseManager1C.Wpf`;

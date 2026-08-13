@@ -96,7 +96,7 @@ public partial class HelpWindow : Window
     }
 
     private int AddList(
-        IReadOnlyList<string> lines,
+        string[] lines,
         int startIndex,
         TextMarkerStyle markerStyle,
         Func<string, bool> belongsToList)
@@ -109,7 +109,7 @@ public partial class HelpWindow : Window
         };
 
         var index = startIndex;
-        while (index < lines.Count && belongsToList(lines[index].Trim()))
+        while (index < lines.Length && belongsToList(lines[index].Trim()))
         {
             var text = markerStyle == TextMarkerStyle.Decimal
                 ? RemoveNumberPrefix(lines[index].Trim())
@@ -126,11 +126,11 @@ public partial class HelpWindow : Window
         return index;
     }
 
-    private int AddCodeBlock(IReadOnlyList<string> lines, int startIndex)
+    private int AddCodeBlock(string[] lines, int startIndex)
     {
         var content = new List<string>();
         var index = startIndex;
-        while (index < lines.Count && !lines[index].TrimStart().StartsWith("```", StringComparison.Ordinal))
+        while (index < lines.Length && !lines[index].TrimStart().StartsWith("```", StringComparison.Ordinal))
         {
             content.Add(lines[index]);
             index++;
@@ -147,7 +147,7 @@ public partial class HelpWindow : Window
             FontSize = 13
         });
 
-        return index < lines.Count ? index + 1 : index;
+        return index < lines.Length ? index + 1 : index;
     }
 
     private static Paragraph CreateHeading(string text, double fontSize, Thickness margin)

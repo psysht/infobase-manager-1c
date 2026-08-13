@@ -478,7 +478,7 @@ public sealed class IbaseMutationService
     }
 
     private OperationResult AddBasesToProfiles(
-        IReadOnlyList<IbaseSection> sections,
+        List<IbaseSection> sections,
         SyncUpdateOptions options,
         IEnumerable<DirectoryInfo> profiles,
         string scopeTitle,
@@ -752,7 +752,7 @@ public sealed class IbaseMutationService
     }
 
     private OperationPreviewDetails PreviewAddBasesDetails(
-        IReadOnlyList<IbaseSection> sections,
+        List<IbaseSection> sections,
         SyncUpdateOptions options,
         IEnumerable<DirectoryInfo> profiles)
     {

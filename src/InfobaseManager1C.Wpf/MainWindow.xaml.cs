@@ -1938,7 +1938,7 @@ public partial class MainWindow : Window
             .ToList();
     }
 
-    private static void ApplySavedColumnWidths(DataGrid grid, IReadOnlyList<double> widths)
+    private static void ApplySavedColumnWidths(DataGrid grid, List<double> widths)
     {
         if (widths.Count == 0)
         {
