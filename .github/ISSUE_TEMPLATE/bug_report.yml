@@ -1,0 +1,62 @@
+name: Сообщение об ошибке
+description: Сообщить о воспроизводимой проблеме в программе
+title: "[Ошибка]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Перед отправкой удалите из текста имена пользователей, внутренние серверы, пути и другие закрытые данные.
+  - type: input
+    id: version
+    attributes:
+      label: Версия программы
+      description: Указана в окне «О программе».
+      placeholder: 0.10.0
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Версия Windows
+      options:
+        - Windows 11
+        - Windows 10
+        - Другая
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести
+      description: Перечислите действия по порядку.
+      placeholder: |
+        1. Открыть...
+        2. Выбрать...
+        3. Нажать...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемый результат
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактический результат
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Диагностика
+      description: Приложите обезличенный фрагмент сообщения или журнала. Не публикуйте рабочий ibases.v8i.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Проверка конфиденциальности
+      options:
+        - label: Я удалил(а) из описания и вложений реальные имена, серверы, пути и содержимое рабочих списков.
+          required: true

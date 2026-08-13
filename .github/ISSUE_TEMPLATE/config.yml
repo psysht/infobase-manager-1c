@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Сообщить об уязвимости
+    url: https://github.com/psysht/infobase-manager-1c/security/advisories/new
+    about: Не публикуйте сведения об уязвимости в обычной задаче.

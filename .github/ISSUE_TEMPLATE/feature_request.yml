@@ -1,0 +1,43 @@
+name: Предложение функции
+description: Предложить улучшение пользовательского сценария
+title: "[Предложение]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую проблему нужно решить
+      description: Опишите ситуацию пользователя, а не только желаемую кнопку.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Какие обходные способы используются сейчас
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: Как часто возникает потребность
+      options:
+        - Каждый день
+        - Несколько раз в месяц
+        - Редко
+        - Пока оцениваю
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Границы предложения
+      options:
+        - label: Предложение не требует хранения паролей или учётных данных 1С.
+          required: true
+        - label: В описании нет закрытых данных организации.
+          required: true

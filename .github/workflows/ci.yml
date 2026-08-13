@@ -29,6 +29,10 @@ jobs:
         with:
           global-json-file: ./global.json
 
+      - name: Verify version metadata
+        shell: pwsh
+        run: ./tools/Verify-Version.ps1
+
       - name: Build, format, test and measure coverage
         shell: pwsh
         run: ./tools/Test.ps1 -MinimumLineCoverage 75

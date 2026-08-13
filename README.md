@@ -49,6 +49,7 @@ dotnet build .\InfobaseManager1C.sln -c Release
 
 - [Руководство пользователя](docs/USER_GUIDE.md)
 - [Документация разработчика](docs/DEVELOPER.md)
+- [Процедура выпуска версии](docs/RELEASE.md)
 - [План развития](ROADMAP.md)
 - [История изменений](CHANGELOG.md)
 - [Политика безопасности](SECURITY.md)

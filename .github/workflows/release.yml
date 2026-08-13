@@ -1,0 +1,85 @@
+name: Windows release
+
+on:
+  push:
+    tags:
+      - v*.*.*
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-release:
+    name: Verify and build release
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: ./global.json
+
+      - name: Verify version and release tag
+        shell: pwsh
+        run: |
+          $expectedTag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
+          ./tools/Verify-Version.ps1 -ExpectedTag $expectedTag
+
+      - name: Build, format, test and measure coverage
+        shell: pwsh
+        run: ./tools/Test.ps1 -MinimumLineCoverage 75
+
+      - name: Publish Windows x64 application
+        shell: pwsh
+        run: ./tools/Publish.ps1 -Configuration Release -Runtime win-x64
+
+      - name: Verify distribution contents
+        shell: pwsh
+        run: ./tools/Verify-PublicDistribution.ps1 -Path ./publish/win-x64
+
+      - name: Smoke test application startup
+        shell: pwsh
+        run: ./tools/SmokeTest.ps1 -Path ./publish/win-x64 -TimeoutSeconds 30
+
+      - name: Create release files
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content ./src/InfobaseManager1C.Wpf/InfobaseManager1C.Wpf.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          $archiveName = "InfobaseManager1C-win-x64-$version.zip"
+          $archivePath = Join-Path './artifacts' $archiveName
+          Compress-Archive -Path ./publish/win-x64/* -DestinationPath $archivePath -CompressionLevel Optimal
+          $hash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $archiveName" | Out-File -FilePath "$archivePath.sha256" -Encoding ascii
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_ARCHIVE=$archivePath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Upload verified release files
+        uses: actions/upload-artifact@v7
+        with:
+          name: InfobaseManager1C-release-${{ env.APP_VERSION }}
+          path: |
+            ${{ env.RELEASE_ARCHIVE }}
+            ${{ env.RELEASE_ARCHIVE }}.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Create GitHub Release for tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME `
+            $env:RELEASE_ARCHIVE `
+            "$env:RELEASE_ARCHIVE.sha256" `
+            --verify-tag `
+            --title "Менеджер списков баз 1С $env:APP_VERSION" `
+            --generate-notes

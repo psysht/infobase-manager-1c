@@ -84,6 +84,7 @@ tools\MutationTest.cmd
 ```
 
 Процедура подписи описана в [CODE_SIGNING.md](CODE_SIGNING.md).
+Подготовка тега, контрольной суммы и GitHub Release описана в [RELEASE.md](RELEASE.md).
 
 Результат framework-dependent сборки:
 
