@@ -36,7 +36,7 @@ public partial class MainWindow
         var sourceLabel = _addSourceMode switch
         {
             AddSourceMode.ActiveProfile => "баз выбранного профиля Windows",
-            AddSourceMode.Manual => "ручного списка",
+            AddSourceMode.Manual => "добавленных вручную баз",
             _ => "эталонного списка"
         };
 
@@ -172,7 +172,7 @@ public partial class MainWindow
         var sourceName = _addSourceMode switch
         {
             AddSourceMode.ActiveProfile => "выбранный профиль Windows",
-            AddSourceMode.Manual => "ручной список",
+            AddSourceMode.Manual => "базы, добавленные вручную",
             _ => "эталонный список"
         };
 

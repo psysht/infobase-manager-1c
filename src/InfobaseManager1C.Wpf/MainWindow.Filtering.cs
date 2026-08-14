@@ -100,8 +100,8 @@ public partial class MainWindow
         {
             SourceModeTextBlock.Text = sourceMode switch
             {
-                AddSourceMode.ActiveProfile => "Источник: базы выбранного пользователя Windows",
-                AddSourceMode.Manual => "Источник: ручной список",
+                AddSourceMode.ActiveProfile => "Источник: выбранный профиль Windows",
+                AddSourceMode.Manual => "Источник: вручную",
                 _ => "Источник: эталонный список"
             };
         }
@@ -110,8 +110,8 @@ public partial class MainWindow
         {
             AddSourceDescriptionTextBlock.Text = sourceMode switch
             {
-                AddSourceMode.ActiveProfile => "Базы выбранного пользователя Windows. Отмечайте строки флажками; также доступны Ctrl и Shift.",
-                AddSourceMode.Manual => "Ручной список. Отмечайте строки флажками; Insert создает запись, Delete удаляет выбранные.",
+                AddSourceMode.ActiveProfile => BuildSelectedProfileSourceDescription(),
+                AddSourceMode.Manual => "Добавленные вручную базы доступны до закрытия программы и нигде не сохраняются. Insert добавляет базу, Delete удаляет выбранные.",
                 _ => "Базы из эталона. Отмечайте строки флажками; также доступны Ctrl и Shift."
             };
         }
@@ -147,6 +147,14 @@ public partial class MainWindow
         UpdateVisibleCounts();
         UpdateAddSelectionSummary();
         UpdateOperationSummary();
+    }
+
+    private string BuildSelectedProfileSourceDescription()
+    {
+        var profileName = _viewModel.SelectedUserProfile?.Name;
+        return string.IsNullOrWhiteSpace(profileName)
+            ? "Профиль Windows не выбран. Выберите его на вкладке «Базы пользователей»."
+            : $"Базы профиля Windows «{profileName}». Другой профиль можно выбрать на вкладке «Базы пользователей».";
     }
 
     private void UpdateVisibleCounts()

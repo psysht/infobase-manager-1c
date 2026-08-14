@@ -56,16 +56,6 @@ public partial class MainWindow
         return candidate;
     }
 
-    private void RestoreManualSourceSections(AppConfig config)
-    {
-        _manualSourceSections.Clear();
-
-        foreach (var section in config.ManualSourceSections.Select(CloneSection))
-        {
-            _manualSourceSections.Add(section);
-        }
-    }
-
     private void ApplyWindowSettings()
     {
         var config = _configService.Load();
@@ -113,7 +103,6 @@ public partial class MainWindow
         config.ProfilesGridColumnWidths = ReadColumnWidths(ProfilesGrid);
         config.UserBasesGridColumnWidths = ReadColumnWidths(UserProfileBasesGrid);
         config.TemplateGridColumnWidths = ReadColumnWidths(TemplateGrid);
-        config.ManualSourceSections = _manualSourceSections.Select(CloneSection).ToList();
         _configService.Save(config);
     }
 

@@ -40,7 +40,7 @@ public sealed class ConfigService
     private static void Normalize(AppConfig config)
     {
         config.WindowWidth = PositiveFiniteOrDefault(config.WindowWidth, 1400);
-        config.WindowHeight = PositiveFiniteOrDefault(config.WindowHeight, 900);
+        config.WindowHeight = PositiveFiniteOrDefault(config.WindowHeight, 1000);
         config.WindowLeft = FiniteOrNull(config.WindowLeft);
         config.WindowTop = FiniteOrNull(config.WindowTop);
         config.SourceGridColumnWidths = NormalizeWidths(config.SourceGridColumnWidths);

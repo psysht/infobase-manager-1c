@@ -86,13 +86,34 @@ public partial class HelpWindow : Window
                 continue;
             }
 
-            HelpDocument.Blocks.Add(new Paragraph(new Run(CleanInline(line)))
+            index = AddParagraph(lines, index);
+        }
+    }
+
+    private int AddParagraph(string[] lines, int startIndex)
+    {
+        var content = new List<string>();
+        var index = startIndex;
+
+        while (index < lines.Length)
+        {
+            var line = lines[index].Trim();
+            if (string.IsNullOrWhiteSpace(line) || (index > startIndex && IsBlockStart(line)))
             {
-                Margin = new Thickness(0, 0, 0, 9),
-                LineHeight = 21
-            });
+                break;
+            }
+
+            content.Add(line);
             index++;
         }
+
+        HelpDocument.Blocks.Add(new Paragraph(new Run(CleanInline(string.Join(" ", content))))
+        {
+            Margin = new Thickness(0, 0, 0, 9),
+            LineHeight = 21
+        });
+
+        return index;
     }
 
     private int AddList(
@@ -163,6 +184,14 @@ public partial class HelpWindow : Window
     }
 
     private static bool IsBulletLine(string line) => line.StartsWith("- ", StringComparison.Ordinal);
+
+    private static bool IsBlockStart(string line) =>
+        line.StartsWith("```", StringComparison.Ordinal) ||
+        line.StartsWith("# ", StringComparison.Ordinal) ||
+        line.StartsWith("## ", StringComparison.Ordinal) ||
+        line.StartsWith("### ", StringComparison.Ordinal) ||
+        IsBulletLine(line) ||
+        IsNumberedLine(line);
 
     private static bool IsNumberedLine(string line)
     {

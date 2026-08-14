@@ -78,8 +78,6 @@ public partial class MainWindow : Window
             ApplySavedColumnWidths(UserProfileBasesGrid, config.UserBasesGridColumnWidths);
             ApplySavedColumnWidths(TemplateGrid, config.TemplateGridColumnWidths);
         }
-        RestoreManualSourceSections(config);
-
         var savedUser = _viewModel.UserProfiles.FirstOrDefault(user =>
             string.Equals(user.ProfilePath, config.LastSelectedUserProfilePath, StringComparison.OrdinalIgnoreCase));
         if (savedUser is not null)
@@ -269,7 +267,7 @@ public partial class MainWindow : Window
         if (AddGrid.SelectedItem is not IbaseSection section)
         {
             MessageBox.Show(
-                "Выберите запись ручного источника для редактирования.",
+                "Выберите базу, добавленную вручную, для редактирования.",
                 "Ручной источник",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -286,7 +284,7 @@ public partial class MainWindow : Window
             if (AddGrid.SelectedItem is not IbaseSection section)
             {
                 MessageBox.Show(
-                    "Выберите запись ручного источника для создания копии.",
+                    "Выберите базу, добавленную вручную, для создания копии.",
                     "Ручной источник",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -323,7 +321,7 @@ public partial class MainWindow : Window
             }
 
             var confirm = MessageBox.Show(
-                $"Очистить весь ручной источник?{Environment.NewLine}{Environment.NewLine}Записей: {_manualSourceSections.Count}",
+                $"Удалить все базы, добавленные вручную?{Environment.NewLine}{Environment.NewLine}Записей: {_manualSourceSections.Count}",
                 "Ручной источник",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -620,6 +618,11 @@ public partial class MainWindow : Window
         }
 
         UserProfileBasesGrid.UnselectAll();
+        if (_addSourceMode == AddSourceMode.ActiveProfile)
+        {
+            SetAddSourceMode(_addSourceMode);
+        }
+
         RefreshAllViews();
     }
 
@@ -792,7 +795,7 @@ public partial class MainWindow : Window
             var selected = UserProfileBasesGrid.SelectedItems.Cast<IbaseSection>().ToList();
             if (selected.Count == 0)
             {
-                throw new InvalidOperationException("Выберите хотя бы одну базу выбранного профиля для переноса в ручной источник.");
+                throw new InvalidOperationException("Выберите хотя бы одну базу выбранного профиля, чтобы добавить ее вручную.");
             }
 
             var added = 0;
@@ -814,7 +817,7 @@ public partial class MainWindow : Window
             ManualSourceRadioButton.IsChecked = true;
             SetAddSourceMode(AddSourceMode.Manual);
 
-            _viewModel.SetStatus($"В ручной источник добавлено баз: {added}. Пропущено дублей: {skipped}.");
+            _viewModel.SetStatus($"Добавлено вручную баз: {added}. Пропущено дублей: {skipped}.");
         }
         catch (Exception ex)
         {
@@ -1209,7 +1212,7 @@ public partial class MainWindow : Window
             if (ContainsManualDuplicate(editor.ResultSection, ignoredSection))
             {
                 MessageBox.Show(
-                    "Такая запись уже есть в ручном источнике. Для серверных баз сравнение идет по Ref, для файловых по пути, для web-баз по URL.",
+                    "Такая база уже добавлена вручную. Для серверных баз сравнение идет по Ref, для файловых по пути, для web-баз по URL.",
                     "Ручной источник",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -1252,7 +1255,7 @@ public partial class MainWindow : Window
             if (selected.Count == 0)
             {
                 MessageBox.Show(
-                    "Выберите хотя бы одну запись ручного источника для удаления.",
+                    "Выберите хотя бы одну добавленную вручную базу для удаления.",
                     "Ручной источник",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -1260,7 +1263,7 @@ public partial class MainWindow : Window
             }
 
             var confirm = MessageBox.Show(
-                $"Удалить выбранные записи из ручного источника?{Environment.NewLine}{Environment.NewLine}Записей: {selected.Count}",
+                $"Удалить выбранные базы, добавленные вручную?{Environment.NewLine}{Environment.NewLine}Записей: {selected.Count}",
                 "Ручной источник",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
