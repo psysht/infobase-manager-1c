@@ -4,25 +4,26 @@
 
 ## Подготовка версии
 
-1. Перенесите готовые пункты из `Unreleased` в новый раздел `CHANGELOG.md` вида `## [0.11.0] - ГГГГ-ММ-ДД`.
+1. Перенесите готовые пункты из `Unreleased` в новый раздел `CHANGELOG.md` вида `## [1.0.0] - ГГГГ-ММ-ДД`.
 2. Укажите тот же номер в `InfobaseManager1C.Wpf.csproj`, `README.md` и `docs/USER_GUIDE.md`.
-3. Выполните локальные проверки:
+3. Проверьте и обновите `docs/RELEASE_NOTES_<версия>.md`, включая известные ограничения и состояние ручной матрицы Windows.
+4. Выполните локальные проверки:
 
 ```powershell
 .\tools\Verify-Version.ps1
 .\tools\Test.cmd
 ```
 
-4. Отправьте изменения в `main` и дождитесь зеленого `Windows CI`.
-5. Во вкладке `Actions` вручную запустите `Windows release`. Ручной запуск не создает GitHub Release, но проверяет весь релизный конвейер и прикладывает ZIP с SHA-256 как временный artifact.
+5. Отправьте изменения в `main` и дождитесь зеленого `Windows CI`.
+6. Во вкладке `Actions` вручную запустите `Windows release`. Ручной запуск не создает GitHub Release, но проверяет весь релизный конвейер и прикладывает ZIP с SHA-256 как временный artifact.
 
 ## Создание релиза
 
 После успешной репетиции создайте тег, точно совпадающий с версией проекта:
 
 ```powershell
-git tag -a v0.11.0 -m "InfobaseManager1C 0.11.0"
-git push origin v0.11.0
+git tag -a v1.0.0 -m "InfobaseManager1C 1.0.0"
+git push origin v1.0.0
 ```
 
 Push тега запускает `Windows release`. Workflow повторно выполняет сборку, тесты, проверку покрытия, проверку состава дистрибутива и smoke-тест. Только после их успеха он создает GitHub Release и прикладывает:
@@ -33,7 +34,7 @@ Push тега запускает `Windows release`. Workflow повторно в
 Файл `.sha256` позволяет пользователю убедиться, что архив не изменился после сборки:
 
 ```powershell
-Get-FileHash .\InfobaseManager1C-win-x64-0.11.0.zip -Algorithm SHA256
+Get-FileHash .\InfobaseManager1C-win-x64-1.0.0.zip -Algorithm SHA256
 ```
 
 Полученное значение должно совпасть со строкой в файле `.sha256`.

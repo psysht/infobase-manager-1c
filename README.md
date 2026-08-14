@@ -2,7 +2,7 @@
 
 Независимая Windows-утилита для управления файлами `ibases.v8i`: массового добавления и изменения баз, работы со списками отдельных пользователей и ведения эталонного списка.
 
-Текущая версия: **0.11.0**.
+Текущая версия: **1.0.0**.
 
 [![Windows CI](https://github.com/psysht/infobase-manager-1c/actions/workflows/ci.yml/badge.svg)](https://github.com/psysht/infobase-manager-1c/actions/workflows/ci.yml)
 
@@ -54,6 +54,7 @@ dotnet build .\InfobaseManager1C.sln -c Release
 - [Готовность версии 1.0](docs/PRODUCTION_READINESS.md)
 - [Ручная проверка Windows и масштаба](docs/MANUAL_TESTING.md)
 - [Процедура выпуска версии](docs/RELEASE.md)
+- [Release notes 1.0.0](docs/RELEASE_NOTES_1.0.0.md)
 - [План развития](ROADMAP.md)
 - [История изменений](CHANGELOG.md)
 - [Политика безопасности](SECURITY.md)

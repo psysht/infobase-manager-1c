@@ -77,9 +77,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $notesPath = "./docs/RELEASE_NOTES_$env:APP_VERSION.md"
+          $notesArguments = if (Test-Path -LiteralPath $notesPath) {
+            @('--notes-file', $notesPath)
+          } else {
+            @('--generate-notes')
+          }
           gh release create $env:GITHUB_REF_NAME `
             $env:RELEASE_ARCHIVE `
             "$env:RELEASE_ARCHIVE.sha256" `
             --verify-tag `
             --title "Менеджер списков баз 1С $env:APP_VERSION" `
-            --generate-notes
+            @notesArguments
