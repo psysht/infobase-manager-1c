@@ -75,11 +75,15 @@ public sealed partial class IbaseMutationService
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     var section = row.SourceSection!;
-                    var similarMatchIndex = currentSections.FindIndex(item => IsSameLogicalBase(item, section));
+                    var similarMatchIndex = currentSections.FindIndex(item =>
+                        IbaseSectionDomainAdapter.IsSameLogicalBase(item, section));
                     if (similarMatchIndex >= 0)
                     {
-                        var merged = MergeSection(currentSections[similarMatchIndex], section, options);
-                        if (AreSectionsExactlySame(currentSections[similarMatchIndex], merged))
+                        var merged = IbaseSectionDomainAdapter.Merge(
+                            currentSections[similarMatchIndex],
+                            section,
+                            options);
+                        if (IbaseSectionDomainAdapter.AreExactlySame(currentSections[similarMatchIndex], merged))
                         {
                             unchanged++;
                             rows.Add(new PreviewDiffRow
@@ -111,7 +115,7 @@ public sealed partial class IbaseMutationService
                         continue;
                     }
 
-                    currentSections.Add(CloneSection(section));
+                    currentSections.Add(IbaseSectionDomainAdapter.Clone(section));
                     added++;
                     profileChanged = true;
                     rows.Add(new PreviewDiffRow

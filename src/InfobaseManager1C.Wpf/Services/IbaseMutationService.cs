@@ -231,11 +231,15 @@ public sealed partial class IbaseMutationService
 
                 foreach (var section in sections)
                 {
-                    var similarMatchIndex = currentSections.FindIndex(item => IsSameLogicalBase(item, section));
+                    var similarMatchIndex = currentSections.FindIndex(item =>
+                        IbaseSectionDomainAdapter.IsSameLogicalBase(item, section));
                     if (similarMatchIndex >= 0)
                     {
-                        var mergedSection = MergeSection(currentSections[similarMatchIndex], section, options);
-                        if (!AreSectionsExactlySame(currentSections[similarMatchIndex], mergedSection))
+                        var mergedSection = IbaseSectionDomainAdapter.Merge(
+                            currentSections[similarMatchIndex],
+                            section,
+                            options);
+                        if (!IbaseSectionDomainAdapter.AreExactlySame(currentSections[similarMatchIndex], mergedSection))
                         {
                             currentSections[similarMatchIndex] = mergedSection;
                             updatedCount++;
@@ -243,7 +247,7 @@ public sealed partial class IbaseMutationService
                         continue;
                     }
 
-                    currentSections.Add(CloneSection(section));
+                    currentSections.Add(IbaseSectionDomainAdapter.Clone(section));
                     addedCount++;
                 }
 
@@ -341,11 +345,12 @@ public sealed partial class IbaseMutationService
 
                 foreach (var section in sections)
                 {
-                    var similarMatch = currentSections.FirstOrDefault(item => IsSameLogicalBase(item, section));
+                    var similarMatch = currentSections.FirstOrDefault(item =>
+                        IbaseSectionDomainAdapter.IsSameLogicalBase(item, section));
                     if (similarMatch is not null)
                     {
-                        var mergedSection = MergeSection(similarMatch, section, options);
-                        if (!AreSectionsExactlySame(similarMatch, mergedSection))
+                        var mergedSection = IbaseSectionDomainAdapter.Merge(similarMatch, section, options);
+                        if (!IbaseSectionDomainAdapter.AreExactlySame(similarMatch, mergedSection))
                         {
                             plannedChanges++;
                             plannedUpdatesForProfile++;
@@ -490,7 +495,7 @@ public sealed partial class IbaseMutationService
                         Status = "Нет файла ibases.v8i",
                         CanSelect = true,
                         IsSelected = false,
-                        SourceSection = CloneSection(section),
+                        SourceSection = IbaseSectionDomainAdapter.Clone(section),
                         ExpectedFileSnapshot = missingSnapshot
                     });
                 }
@@ -504,9 +509,14 @@ public sealed partial class IbaseMutationService
                 var expectedSnapshot = _parserService.GetLastSnapshot(filePath);
                 foreach (var section in sections)
                 {
-                    var similarMatch = currentSections.FirstOrDefault(item => IsSameLogicalBase(item, section));
-                    var mergedSection = similarMatch is null ? null : MergeSection(similarMatch, section, options);
-                    var isAlreadyOk = similarMatch is not null && mergedSection is not null && AreSectionsExactlySame(similarMatch, mergedSection);
+                    var similarMatch = currentSections.FirstOrDefault(item =>
+                        IbaseSectionDomainAdapter.IsSameLogicalBase(item, section));
+                    var mergedSection = similarMatch is null
+                        ? null
+                        : IbaseSectionDomainAdapter.Merge(similarMatch, section, options);
+                    var isAlreadyOk = similarMatch is not null &&
+                                      mergedSection is not null &&
+                                      IbaseSectionDomainAdapter.AreExactlySame(similarMatch, mergedSection);
 
                     rows.Add(new PreviewDiffRow
                     {
@@ -524,7 +534,7 @@ public sealed partial class IbaseMutationService
                                 : "Будет добавлена",
                         CanSelect = !isAlreadyOk,
                         IsSelected = !isAlreadyOk,
-                        SourceSection = CloneSection(section),
+                        SourceSection = IbaseSectionDomainAdapter.Clone(section),
                         ExpectedFileSnapshot = expectedSnapshot
                     });
                 }
@@ -543,7 +553,7 @@ public sealed partial class IbaseMutationService
                         Status = $"Ошибка: {ex.Message}",
                         CanSelect = false,
                         IsSelected = false,
-                        SourceSection = CloneSection(section)
+                        SourceSection = IbaseSectionDomainAdapter.Clone(section)
                     });
                 }
             }
@@ -557,35 +567,6 @@ public sealed partial class IbaseMutationService
             AllowSelection = true,
             ShowCreateMissingFiles = rows.Any(row => row.Status.Contains("Нет файла", StringComparison.OrdinalIgnoreCase)),
             MissingFilesHint = "У выбранного пользователя нет ibases.v8i. Включите создание файла, чтобы применить операцию."
-        };
-    }
-
-    private static bool IsSameLogicalBase(IbaseSection left, IbaseSection right)
-    {
-        return IbaseSectionIdentity.IsSameLogicalBase(left, right);
-    }
-
-    private IbaseSection MergeSection(IbaseSection existing, IbaseSection template, SyncUpdateOptions options)
-    {
-        return IbaseSectionIdentity.Merge(existing, template, options);
-    }
-
-    private static bool AreSectionsExactlySame(IbaseSection left, IbaseSection right)
-    {
-        return string.Equals(left.Name.Trim(), right.Name.Trim(), StringComparison.CurrentCultureIgnoreCase) &&
-               string.Equals(left.Body.Trim(), right.Body.Trim(), StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static IbaseSection CloneSection(IbaseSection source)
-    {
-        return new IbaseSection
-        {
-            Name = source.Name,
-            Body = source.Body,
-            ConnectType = source.ConnectType,
-            ConnectValue = source.ConnectValue,
-            Server = source.Server,
-            Ref = source.Ref
         };
     }
 

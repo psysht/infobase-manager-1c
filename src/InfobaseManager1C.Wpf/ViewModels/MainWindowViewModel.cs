@@ -204,7 +204,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var currentReplacingSection = replacementIndex >= 0 ? currentSections[replacementIndex] : null;
         var conflict = currentSections.FirstOrDefault(item =>
             !ReferenceEquals(item, currentReplacingSection) &&
-            IsSameLogicalBase(item, updatedSection));
+            IbaseSectionDomainAdapter.IsSameLogicalBase(item, updatedSection));
 
         if (conflict is not null)
         {
@@ -261,16 +261,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         foreach (var section in sections)
         {
-            var matchIndex = currentSections.FindIndex(item => IsSameLogicalBase(item, section));
+            var matchIndex = currentSections.FindIndex(item =>
+                IbaseSectionDomainAdapter.IsSameLogicalBase(item, section));
             if (matchIndex < 0)
             {
-                currentSections.Add(CloneSection(section));
+                currentSections.Add(IbaseSectionDomainAdapter.Clone(section));
                 added++;
                 continue;
             }
 
-            var merged = MergeSection(currentSections[matchIndex], section, options);
-            if (AreSectionsExactlySame(currentSections[matchIndex], merged))
+            var merged = IbaseSectionDomainAdapter.Merge(currentSections[matchIndex], section, options);
+            if (IbaseSectionDomainAdapter.AreExactlySame(currentSections[matchIndex], merged))
             {
                 unchanged++;
                 continue;
@@ -336,8 +337,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 expectedSnapshots?.TryGetValue(profile.ProfilePath, out expectedSnapshot);
                 var currentSections = _parserService.ParseAllSections(profile.IbasesPath, expectedSnapshot).ToList();
                 var removalIndexes = CollectionMutations.FindRemovalIndexes(
-                    currentSections.Select(IbaseSectionIdentity.ToIdentity).ToList(),
-                    sections.Select(IbaseSectionIdentity.ToIdentity).ToList());
+                    currentSections.Select(IbaseSectionDomainAdapter.ToIdentity).ToList(),
+                    sections.Select(IbaseSectionDomainAdapter.ToIdentity).ToList());
                 for (var index = removalIndexes.Count - 1; index >= 0; index--)
                 {
                     currentSections.RemoveAt(removalIndexes[index]);
@@ -805,7 +806,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private static void ApplyCurrentProfileComparison(IbaseSection sourceSection, IReadOnlyList<IbaseSection> currentSections)
     {
-        var exactMatch = currentSections.FirstOrDefault(item => AreEquivalent(item, sourceSection));
+        var exactMatch = currentSections.FirstOrDefault(item =>
+            IbaseSectionDomainAdapter.AreEquivalent(item, sourceSection));
         if (exactMatch is not null)
         {
             sourceSection.CurrentProfileStatus = UserProfileComparisonStatus.ExactMatch;
@@ -814,7 +816,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        var similarMatch = currentSections.FirstOrDefault(item => IsSameLogicalBase(item, sourceSection));
+        var similarMatch = currentSections.FirstOrDefault(item =>
+            IbaseSectionDomainAdapter.IsSameLogicalBase(item, sourceSection));
         if (similarMatch is not null)
         {
             sourceSection.CurrentProfileStatus = UserProfileComparisonStatus.Different;
@@ -826,40 +829,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         sourceSection.CurrentProfileStatus = UserProfileComparisonStatus.Missing;
         sourceSection.CurrentProfileConnection = string.Empty;
         sourceSection.CurrentProfileBaseName = string.Empty;
-    }
-
-    private static bool AreEquivalent(IbaseSection left, IbaseSection right)
-    {
-        return IbaseSectionIdentity.AreEquivalent(left, right);
-    }
-
-    private static bool IsSameLogicalBase(IbaseSection left, IbaseSection right)
-    {
-        return IbaseSectionIdentity.IsSameLogicalBase(left, right);
-    }
-
-    private IbaseSection MergeSection(IbaseSection existing, IbaseSection template, SyncUpdateOptions options)
-    {
-        return IbaseSectionIdentity.Merge(existing, template, options);
-    }
-
-    private static bool AreSectionsExactlySame(IbaseSection left, IbaseSection right)
-    {
-        return string.Equals(left.Name.Trim(), right.Name.Trim(), StringComparison.CurrentCultureIgnoreCase) &&
-               string.Equals(left.Body.Trim(), right.Body.Trim(), StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static IbaseSection CloneSection(IbaseSection source)
-    {
-        return new IbaseSection
-        {
-            Name = source.Name,
-            Body = source.Body,
-            ConnectType = source.ConnectType,
-            ConnectValue = source.ConnectValue,
-            Server = source.Server,
-            Ref = source.Ref
-        };
     }
 
     private static void ReplaceServerValue(ObservableCollection<IbaseSection> collection, string targetRef, string newServer)

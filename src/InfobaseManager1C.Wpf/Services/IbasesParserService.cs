@@ -37,7 +37,8 @@ public sealed class IbasesParserService
         }
 
         RememberSnapshot(snapshot);
-        return new ObservableCollection<IbaseSection>(_documentService.Parse(snapshot.Content).Select(ToWpfSection));
+        return new ObservableCollection<IbaseSection>(
+            _documentService.Parse(snapshot.Content).Select(IbaseSectionDomainAdapter.FromCoreSection));
     }
 
     public ObservableCollection<IbaseSection> ParseServerSections(string path) =>
@@ -60,7 +61,9 @@ public sealed class IbasesParserService
     {
         var fullPath = Path.GetFullPath(path);
         var snapshot = GetExpectedSnapshot(fullPath);
-        var content = _documentService.Serialize(sections.Select(ToCoreSection), snapshot.Format.NewLine);
+        var content = _documentService.Serialize(
+            sections.Select(IbaseSectionDomainAdapter.ToCoreSection),
+            snapshot.Format.NewLine);
         _fileService.WriteAtomic(fullPath, content, snapshot, createBackup);
         RememberSnapshot(_fileService.Read(fullPath));
     }
@@ -91,7 +94,7 @@ public sealed class IbasesParserService
     }
 
     public IbaseSection CreateSection(string name, string body) =>
-        ToWpfSection(_documentService.CreateSection(name, body));
+        IbaseSectionDomainAdapter.FromCoreSection(_documentService.CreateSection(name, body));
 
     public string ExtractAdditionalBody(string body) => _documentService.ExtractAdditionalBody(body);
 
@@ -104,7 +107,13 @@ public sealed class IbasesParserService
         string additionalBody,
         string rawBody) =>
         _documentService.BuildBody(
-            ToCoreKind(connectType), server, reference, filePath, webUrl, additionalBody, rawBody);
+            IbaseSectionDomainAdapter.ToCoreKind(connectType),
+            server,
+            reference,
+            filePath,
+            webUrl,
+            additionalBody,
+            rawBody);
 
     public string BuildBodyPreview(
         IbaseConnectType connectType,
@@ -115,7 +124,14 @@ public sealed class IbasesParserService
         string additionalBody,
         string rawBody) =>
         _documentService.BuildBody(
-            ToCoreKind(connectType), server, reference, filePath, webUrl, additionalBody, rawBody, strictValidation: false);
+            IbaseSectionDomainAdapter.ToCoreKind(connectType),
+            server,
+            reference,
+            filePath,
+            webUrl,
+            additionalBody,
+            rawBody,
+            strictValidation: false);
 
     private IbasesFileSnapshot GetExpectedSnapshot(string fullPath) =>
         _snapshots.TryGetValue(fullPath, out var snapshot)
@@ -124,35 +140,4 @@ public sealed class IbasesParserService
 
     private void RememberSnapshot(IbasesFileSnapshot snapshot) => _snapshots[snapshot.Path] = snapshot;
 
-    private static IbaseSection ToWpfSection(InfobaseSectionData section) => new()
-    {
-        Name = section.Name,
-        Body = section.Body,
-        ConnectType = section.Kind switch
-        {
-            InfobaseConnectionKind.Server => IbaseConnectType.Server,
-            InfobaseConnectionKind.File => IbaseConnectType.File,
-            InfobaseConnectionKind.Web => IbaseConnectType.Web,
-            _ => IbaseConnectType.Other
-        },
-        ConnectValue = section.ConnectionValue,
-        Server = section.Server,
-        Ref = section.Reference
-    };
-
-    private static InfobaseSectionData ToCoreSection(IbaseSection section) => new(
-        section.Name,
-        section.Body,
-        ToCoreKind(section.ConnectType),
-        section.ConnectValue,
-        section.Server,
-        section.Ref);
-
-    private static InfobaseConnectionKind ToCoreKind(IbaseConnectType connectType) => connectType switch
-    {
-        IbaseConnectType.Server => InfobaseConnectionKind.Server,
-        IbaseConnectType.File => InfobaseConnectionKind.File,
-        IbaseConnectType.Web => InfobaseConnectionKind.Web,
-        _ => InfobaseConnectionKind.Other
-    };
 }
