@@ -6,6 +6,7 @@
 - [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) - проверяемые ворота релиза 1.0;
 - [MANUAL_TESTING.md](MANUAL_TESTING.md) - безопасный чек-лист проверки Windows, DPI и основных сценариев;
 - [RELEASE.md](RELEASE.md) - подготовка версии, тега и GitHub Release;
+- [RELEASE_NOTES_1.0.1.md](RELEASE_NOTES_1.0.1.md) - изменения технического выпуска 1.0.1;
 - [../ROADMAP.md](../ROADMAP.md) - план развития;
 - [../CHANGELOG.md](../CHANGELOG.md) - история изменений;
 - [../SECURITY.md](../SECURITY.md) - политика безопасности.
