@@ -5,20 +5,6 @@ namespace InfobaseManager1C.Wpf.Services;
 
 public sealed class ShellService
 {
-    public void OpenFileIfExists(string path)
-    {
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException("Файл не найден.", path);
-        }
-
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = path,
-            UseShellExecute = true
-        });
-    }
-
     public void OpenInNotepad(string path)
     {
         if (!File.Exists(path))

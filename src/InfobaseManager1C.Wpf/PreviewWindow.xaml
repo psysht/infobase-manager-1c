@@ -52,8 +52,7 @@
                    Foreground="#9A3412"
                    Text="{Binding MissingFilesHint}"
                    TextWrapping="Wrap" />
-        <CheckBox x:Name="CreateMissingFilesCheckBox"
-                  Grid.Column="1"
+        <CheckBox Grid.Column="1"
                   VerticalAlignment="Center"
                   IsChecked="{Binding CreateMissingFiles, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                   Content="Создавать файл" />

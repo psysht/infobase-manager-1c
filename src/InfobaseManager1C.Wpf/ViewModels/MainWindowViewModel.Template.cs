@@ -54,12 +54,6 @@ public sealed partial class MainWindowViewModel
         StatusText = "Создана копия выбранной записи. При необходимости измените имя и сохраните.";
     }
 
-    public void ResetTemplateEditor()
-    {
-        StartNewTemplateSection();
-        StatusText = "Форма очищена для новой записи.";
-    }
-
     public string SaveTemplateSection()
     {
         if (string.IsNullOrWhiteSpace(TemplateName))

@@ -195,43 +195,6 @@ public partial class MainWindow
         OpenUserProfileEditor(null);
     }
 
-    private void CopyUserProfileBaseToManualSourceButton_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var selected = UserProfileBasesGrid.SelectedItems.Cast<IbaseSection>().ToList();
-            if (selected.Count == 0)
-            {
-                throw new InvalidOperationException("Выберите хотя бы одну базу выбранного профиля, чтобы добавить ее вручную.");
-            }
-
-            var added = 0;
-            var skipped = 0;
-
-            foreach (var section in selected)
-            {
-                var clone = CloneSection(section);
-                if (ContainsManualDuplicate(clone))
-                {
-                    skipped++;
-                    continue;
-                }
-
-                _manualSourceSections.Add(clone);
-                added++;
-            }
-
-            ManualSourceRadioButton.IsChecked = true;
-            SetAddSourceMode(AddSourceMode.Manual);
-
-            _viewModel.SetStatus($"Добавлено вручную баз: {added}. Пропущено дублей: {skipped}.");
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ручной источник", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-
     private void OpenUserProfileEditButton_Click(object sender, RoutedEventArgs e)
     {
         if (UserProfileBasesGrid.SelectedItem is not IbaseSection section)

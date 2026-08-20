@@ -41,9 +41,6 @@ public sealed class IbasesParserService
             _documentService.Parse(snapshot.Content).Select(IbaseSectionDomainAdapter.FromCoreSection));
     }
 
-    public ObservableCollection<IbaseSection> ParseServerSections(string path) =>
-        new(ParseAllSections(path).Where(section => section.ConnectType == IbaseConnectType.Server));
-
     public IbasesFileSnapshot CaptureSnapshot(string path)
     {
         var snapshot = _fileService.Read(path, allowMissing: true);
@@ -65,31 +62,6 @@ public sealed class IbasesParserService
             sections.Select(IbaseSectionDomainAdapter.ToCoreSection),
             snapshot.Format.NewLine);
         _fileService.WriteAtomic(fullPath, content, snapshot, createBackup);
-        RememberSnapshot(_fileService.Read(fullPath));
-    }
-
-    public string ReadText(string path, bool requireUnchangedSinceLastRead = false)
-    {
-        var fullPath = Path.GetFullPath(path);
-        _snapshots.TryGetValue(fullPath, out var expected);
-        var snapshot = _fileService.Read(path);
-        if (requireUnchangedSinceLastRead && expected is not null &&
-            (expected.Exists != snapshot.Exists ||
-             !string.Equals(expected.ContentHash, snapshot.ContentHash, StringComparison.Ordinal)))
-        {
-            throw new IbasesFileChangedException(snapshot.Path);
-        }
-
-        RememberSnapshot(snapshot);
-        return snapshot.Content;
-    }
-
-    public void SaveText(string text, string path, bool createBackup = true)
-    {
-        var fullPath = Path.GetFullPath(path);
-        var snapshot = GetExpectedSnapshot(fullPath);
-        var normalizedText = _fileService.NormalizeNewLines(text, snapshot.Format);
-        _fileService.WriteAtomic(fullPath, normalizedText, snapshot, createBackup);
         RememberSnapshot(_fileService.Read(fullPath));
     }
 

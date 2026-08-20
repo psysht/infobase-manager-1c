@@ -27,5 +27,4 @@ public sealed class IbaseSection
     public string ConnectValue { get; set; } = string.Empty;
     public string Server { get; set; } = string.Empty;
     public string Ref { get; set; } = string.Empty;
-    public string BlockText => $"[{Name}]{Environment.NewLine}{Body}";
 }

@@ -22,12 +22,6 @@ public sealed partial class MainWindowViewModel
         set => SetProperty(ref _syncUpdateName, value);
     }
 
-    public bool SyncUpdateRef
-    {
-        get => _syncUpdateRef;
-        set => SetProperty(ref _syncUpdateRef, value);
-    }
-
     public bool SyncUpdateConnection
     {
         get => _syncUpdateConnection;

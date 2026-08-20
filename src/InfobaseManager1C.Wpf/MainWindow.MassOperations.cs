@@ -226,7 +226,6 @@ public partial class MainWindow
                 ShowSyncOptions = true,
                 ShowBackupOption = true,
                 SyncUpdateName = syncOptions.UpdateName,
-                SyncUpdateRef = false,
                 SyncUpdateConnection = syncOptions.UpdateConnection,
                 SyncUpdateAdditionalLines = syncOptions.UpdateAdditionalLines
             };

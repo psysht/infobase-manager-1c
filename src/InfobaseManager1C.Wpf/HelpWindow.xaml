@@ -31,8 +31,7 @@
     </StackPanel>
 
     <Border Grid.Row="1" Style="{StaticResource PanelBorderStyle}">
-      <FlowDocumentScrollViewer x:Name="DocumentViewer"
-                                IsToolBarVisible="False"
+      <FlowDocumentScrollViewer IsToolBarVisible="False"
                                 VerticalScrollBarVisibility="Auto"
                                 HorizontalScrollBarVisibility="Disabled">
         <FlowDocument x:Name="HelpDocument"

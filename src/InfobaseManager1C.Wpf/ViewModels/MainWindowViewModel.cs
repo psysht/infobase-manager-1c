@@ -24,7 +24,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private string _templatePreviewBody = string.Empty;
     private string _statusText = "Готово к работе.";
     private bool _syncUpdateName = true;
-    private bool _syncUpdateRef;
     private bool _syncUpdateConnection = true;
     private bool _syncUpdateAdditionalLines = true;
     private bool _isCreatingTemplateItem;

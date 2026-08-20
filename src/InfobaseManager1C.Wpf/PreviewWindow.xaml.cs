@@ -233,7 +233,7 @@ public partial class PreviewWindow : Window, IDisposable
                     ? new SyncUpdateOptions
                     {
                         UpdateName = _details.SyncUpdateName,
-                        UpdateRef = _details.SyncUpdateRef,
+                        UpdateRef = false,
                         UpdateConnection = _details.SyncUpdateConnection,
                         UpdateAdditionalLines = _details.SyncUpdateAdditionalLines
                     }

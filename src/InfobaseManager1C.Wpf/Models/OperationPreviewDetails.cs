@@ -16,7 +16,6 @@ public sealed class OperationPreviewDetails : ObservableObject
     private bool _showBackupOption;
     private bool _createBackup = true;
     private bool _syncUpdateName = true;
-    private bool _syncUpdateRef;
     private bool _syncUpdateConnection = true;
     private bool _syncUpdateAdditionalLines = true;
 
@@ -86,12 +85,6 @@ public sealed class OperationPreviewDetails : ObservableObject
     {
         get => _syncUpdateName;
         set => SetProperty(ref _syncUpdateName, value);
-    }
-
-    public bool SyncUpdateRef
-    {
-        get => _syncUpdateRef;
-        set => SetProperty(ref _syncUpdateRef, value);
     }
 
     public bool SyncUpdateConnection
