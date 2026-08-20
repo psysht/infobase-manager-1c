@@ -1,6 +1,5 @@
 using System.IO;
 using System.Text;
-using InfobaseManager1C.Core.Domain;
 
 namespace InfobaseManager1C.Wpf.Services;
 
@@ -8,7 +7,6 @@ public sealed partial class IbaseMutationService
 {
     private readonly ProfileService _profileService;
     private readonly IbasesParserService _parserService;
-    private readonly IbasesTextMutationService _textMutationService = new();
 
     public IbaseMutationService(ProfileService profileService, IbasesParserService parserService)
     {

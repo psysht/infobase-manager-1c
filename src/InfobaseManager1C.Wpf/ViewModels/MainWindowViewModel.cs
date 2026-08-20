@@ -12,17 +12,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private static readonly InfobaseCollectionMutationService CollectionMutations = new();
     private readonly IbasesParserService _parserService;
-    private readonly IbaseMutationService _mutationService;
-    private readonly ConfigService _configService;
     private readonly ShellService _shellService;
     private readonly ProfileService _profileService;
-    private readonly string _appDirectory;
-    private AppConfig _config;
-    private IbaseSection? _selectedServerBase;
     private IbaseSection? _selectedTemplateSection;
     private string _sourcePath = AppPaths.DefaultListPath;
-    private string _targetRef = string.Empty;
-    private string _newServer = string.Empty;
     private string _templateName = string.Empty;
     private IbaseConnectType _templateConnectType = IbaseConnectType.Server;
     private string _templateServer = string.Empty;
@@ -33,8 +26,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private string _templateRawBody = string.Empty;
     private string _templatePreviewBody = string.Empty;
     private string _statusText = "Готово к работе.";
-    private bool _applyServerToAllProfiles;
-    private bool _addBasesToAllProfiles;
     private bool _syncUpdateName = true;
     private bool _syncUpdateRef;
     private bool _syncUpdateConnection = true;
@@ -44,34 +35,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public MainWindowViewModel(
         IbasesParserService parserService,
-        IbaseMutationService mutationService,
-        ConfigService configService,
         ShellService shellService,
         ProfileService profileService)
     {
         _parserService = parserService;
-        _mutationService = mutationService;
-        _configService = configService;
         _shellService = shellService;
         _profileService = profileService;
-        _appDirectory = AppPaths.AppDirectory;
-        _config = _configService.Load();
 
-        ServerBases = new ObservableCollection<IbaseSection>();
         AddableBases = new ObservableCollection<IbaseSection>();
         TemplateSections = new ObservableCollection<IbaseSection>();
         UserProfiles = new ObservableCollection<WindowsProfileItem>();
         UserProfileSections = new ObservableCollection<IbaseSection>();
 
-        TargetRef = _config.LastTargetRef;
-        NewServer = string.Empty;
         RefreshTemplatePreview();
     }
 
     public void LoadAll()
     {
         SourcePath = AppPaths.DefaultListPath;
-        ReplaceCollection(ServerBases, _parserService.ParseServerSections(SourcePath));
         var addableBases = _parserService.ParseAllSections(SourcePath).ToList();
         ApplyCurrentProfileComparison(addableBases);
         ReplaceCollection(AddableBases, addableBases);
@@ -388,53 +369,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return _parserService.CaptureSnapshot(path);
     }
 
-    public void SelectServerBase(IbaseSection? section)
-    {
-        _selectedServerBase = section;
-        if (section is null)
-        {
-            return;
-        }
-
-        TargetRef = section.Ref;
-    }
-
-    public OperationResult ChangeServer()
-    {
-        if (string.IsNullOrWhiteSpace(TargetRef) || string.IsNullOrWhiteSpace(NewServer))
-        {
-            throw new InvalidOperationException("Заполните Ref базы и новый сервер (Srvr).");
-        }
-
-        var result = ApplyServerToAllProfiles
-            ? _mutationService.ChangeServerForAllProfiles(TargetRef.Trim(), NewServer.Trim(), _appDirectory)
-            : _mutationService.ChangeServerForCurrentProfile(TargetRef.Trim(), NewServer.Trim(), _appDirectory);
-
-        _config.LastTargetRef = TargetRef.Trim();
-        _config.LastNewServer = NewServer.Trim();
-        _configService.Save(_config);
-        ApplyServerValueToVisibleLists(TargetRef.Trim(), NewServer.Trim());
-        StatusText = $"Сервер для базы '{TargetRef.Trim()}' обновлен на '{NewServer.Trim()}'.";
-        return result;
-    }
-
-    public OperationResult AddBases(IReadOnlyList<IbaseSection> sections)
-    {
-        if (sections.Count == 0)
-        {
-            throw new InvalidOperationException("Выберите хотя бы одну базу для синхронизации.");
-        }
-
-        var options = BuildSyncUpdateOptions();
-
-        var result = AddBasesToAllProfiles
-            ? _mutationService.AddBasesToAllProfiles(sections, options, _appDirectory)
-            : _mutationService.AddBasesToCurrentProfile(sections, options, _appDirectory);
-
-        StatusText = $"Добавление и изменение баз завершено. Изменено пользователей: {result.Changed}.";
-        return result;
-    }
-
     public SyncUpdateOptions BuildSyncUpdateOptions()
     {
         return new SyncUpdateOptions
@@ -481,19 +415,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return Directory.EnumerateFiles(directory, $"{fileName}.*.bak")
             .OrderByDescending(item => item, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault() ?? string.Empty;
-    }
-
-    private void ApplyServerValueToVisibleLists(string targetRef, string newServer)
-    {
-        ReplaceServerValue(ServerBases, targetRef, newServer);
-        ReplaceServerValue(AddableBases, targetRef, newServer);
-
-        if (_selectedServerBase is not null &&
-            string.Equals(_selectedServerBase.Ref, targetRef, StringComparison.OrdinalIgnoreCase))
-        {
-            _selectedServerBase = ServerBases.FirstOrDefault(item =>
-                string.Equals(item.Ref, targetRef, StringComparison.OrdinalIgnoreCase));
-        }
     }
 
     private void ApplyCurrentProfileComparison(IReadOnlyList<IbaseSection> sourceSections)
@@ -559,28 +480,4 @@ public sealed partial class MainWindowViewModel : ObservableObject
         sourceSection.CurrentProfileBaseName = string.Empty;
     }
 
-    private static void ReplaceServerValue(ObservableCollection<IbaseSection> collection, string targetRef, string newServer)
-    {
-        for (var index = 0; index < collection.Count; index++)
-        {
-            var item = collection[index];
-            if (!string.Equals(item.Ref, targetRef, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            collection[index] = new IbaseSection
-            {
-                Name = item.Name,
-                Body = item.Body.Replace(
-                    $"Connect=Srvr=\"{item.Server}\";Ref=\"{item.Ref}\";",
-                    $"Connect=Srvr=\"{newServer}\";Ref=\"{item.Ref}\";",
-                    StringComparison.OrdinalIgnoreCase),
-                ConnectType = item.ConnectType,
-                ConnectValue = item.ConnectType == IbaseConnectType.Server ? newServer : item.ConnectValue,
-                Server = newServer,
-                Ref = item.Ref
-            };
-        }
-    }
 }

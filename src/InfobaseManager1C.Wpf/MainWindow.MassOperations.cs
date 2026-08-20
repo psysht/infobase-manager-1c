@@ -171,18 +171,6 @@ public partial class MainWindow
         }
     }
 
-    private void AddScopeCurrent_Checked(object sender, RoutedEventArgs e)
-    {
-        _viewModel.AddBasesToAllProfiles = false;
-        UpdateOperationSummary();
-    }
-
-    private void AddScopeAll_Checked(object sender, RoutedEventArgs e)
-    {
-        _viewModel.AddBasesToAllProfiles = true;
-        UpdateOperationSummary();
-    }
-
     private void TemplateSourceRadioButton_Checked(object sender, RoutedEventArgs e)
     {
         SetAddSourceMode(AddSourceMode.Template);
@@ -221,15 +209,18 @@ public partial class MainWindow
                 throw new InvalidOperationException("Не найдены пользователи Windows, к которым можно применить операцию.");
             }
 
-            var preview = _previewMutationService.PreviewAddBasesToSelectedProfiles(selected, syncOptions, availableUsers);
             var previewDetails = _previewMutationService.PreviewAddBasesDetailsForSelectedProfiles(selected, syncOptions, availableUsers);
+            var plannedAdds = previewDetails.Rows.Count(row =>
+                string.Equals(row.Status, "Будет добавлена", StringComparison.OrdinalIgnoreCase));
+            var plannedUpdates = previewDetails.Rows.Count(row =>
+                string.Equals(row.Status, "Будет обновлена", StringComparison.OrdinalIgnoreCase));
 
             previewDetails = new OperationPreviewDetails
             {
                 Title = previewDetails.Title,
                 Summary =
-                    $"Выбрано баз: {selected.Count}. Найдено профилей Windows: {preview.Checked}. " +
-                    $"Планируется добавлений: {preview.PlannedAdds}; обновлений: {preview.PlannedUpdates}. " +
+                    $"Выбрано баз: {selected.Count}. Найдено профилей Windows: {availableUsers.Count}. " +
+                    $"Планируется добавлений: {plannedAdds}; обновлений: {plannedUpdates}. " +
                     "Фактическое количество выбранных пользователей показано над таблицей.",
                 Rows = previewDetails.Rows,
                 AllowSelection = previewDetails.AllowSelection,

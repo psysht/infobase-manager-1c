@@ -1,87 +1,11 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 
 namespace InfobaseManager1C.Wpf.Services;
 
 public sealed partial class IbaseMutationService
 {
-    private OperationPreviewDetails PreviewChangeServerDetails(
-        string targetRef,
-        string newServer,
-        IEnumerable<DirectoryInfo> profiles)
-    {
-        var rows = new List<PreviewDiffRow>();
-
-        foreach (var profile in profiles)
-        {
-            var filePath = _profileService.GetIbasesPath(profile);
-
-            try
-            {
-                if (!File.Exists(filePath))
-                {
-                    rows.Add(new PreviewDiffRow
-                    {
-                        Target = profile.Name,
-                        ItemName = targetRef,
-                        BeforeValue = "-",
-                        AfterValue = newServer,
-                        Status = "Нет файла ibases.v8i"
-                    });
-                    continue;
-                }
-
-                var text = _parserService.ReadText(filePath);
-                var servers = _textMutationService.GetServers(text, targetRef);
-
-                if (servers.Count == 0)
-                {
-                    rows.Add(new PreviewDiffRow
-                    {
-                        Target = profile.Name,
-                        ItemName = targetRef,
-                        BeforeValue = "-",
-                        AfterValue = newServer,
-                        Status = "База не найдена"
-                    });
-                    continue;
-                }
-
-                var currentServer = servers[0];
-                rows.Add(new PreviewDiffRow
-                {
-                    Target = profile.Name,
-                    ItemName = targetRef,
-                    BeforeValue = currentServer,
-                    AfterValue = newServer,
-                    Status = string.Equals(currentServer, newServer, StringComparison.OrdinalIgnoreCase)
-                        ? "Уже корректно"
-                        : "Будет изменено"
-                });
-            }
-            catch (Exception ex)
-            {
-                rows.Add(new PreviewDiffRow
-                {
-                    Target = profile.Name,
-                    ItemName = targetRef,
-                    BeforeValue = "-",
-                    AfterValue = newServer,
-                    Status = $"Ошибка: {ex.Message}"
-                });
-            }
-        }
-
-        return new OperationPreviewDetails
-        {
-            Title = "Предпросмотр смены сервера",
-            Summary = $"Ref: {targetRef}\r\nНовый сервер: {newServer}",
-            Rows = new ObservableCollection<PreviewDiffRow>(rows)
-        };
-    }
-
     private OperationPreviewDetails PreviewAddBasesDetails(
         List<IbaseSection> sections,
         SyncUpdateOptions options,

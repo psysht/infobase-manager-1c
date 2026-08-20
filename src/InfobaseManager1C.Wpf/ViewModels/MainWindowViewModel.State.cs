@@ -5,7 +5,6 @@ namespace InfobaseManager1C.Wpf.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
-    public ObservableCollection<IbaseSection> ServerBases { get; }
     public ObservableCollection<IbaseSection> AddableBases { get; }
     public ObservableCollection<IbaseSection> TemplateSections { get; }
     public ObservableCollection<WindowsProfileItem> UserProfiles { get; }
@@ -15,30 +14,6 @@ public sealed partial class MainWindowViewModel
     {
         get => _sourcePath;
         private set => SetProperty(ref _sourcePath, value);
-    }
-
-    public string TargetRef
-    {
-        get => _targetRef;
-        set => SetProperty(ref _targetRef, value);
-    }
-
-    public string NewServer
-    {
-        get => _newServer;
-        set => SetProperty(ref _newServer, value);
-    }
-
-    public bool ApplyServerToAllProfiles
-    {
-        get => _applyServerToAllProfiles;
-        set => SetProperty(ref _applyServerToAllProfiles, value);
-    }
-
-    public bool AddBasesToAllProfiles
-    {
-        get => _addBasesToAllProfiles;
-        set => SetProperty(ref _addBasesToAllProfiles, value);
     }
 
     public bool SyncUpdateName

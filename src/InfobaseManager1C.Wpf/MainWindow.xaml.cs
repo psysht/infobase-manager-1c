@@ -39,8 +39,6 @@ public partial class MainWindow : Window
         _previewMutationService = mutationService;
         _viewModel = new MainWindowViewModel(
             parserService,
-            mutationService,
-            _configService,
             new ShellService(),
             profileService);
 

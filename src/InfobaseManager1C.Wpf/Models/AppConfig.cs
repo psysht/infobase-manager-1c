@@ -2,8 +2,6 @@ namespace InfobaseManager1C.Wpf.Models;
 
 public sealed class AppConfig
 {
-    public string LastTargetRef { get; set; } = string.Empty;
-    public string LastNewServer { get; set; } = string.Empty;
     public double WindowWidth { get; set; } = 1400;
     public double WindowHeight { get; set; } = 1000;
     public double? WindowLeft { get; set; }
