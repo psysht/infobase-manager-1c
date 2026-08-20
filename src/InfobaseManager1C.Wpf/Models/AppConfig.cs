@@ -11,7 +11,6 @@ public sealed class AppConfig
     public string LastSelectedUserProfilePath { get; set; } = string.Empty;
     public int ColumnLayoutVersion { get; set; }
     public List<double> SourceGridColumnWidths { get; set; } = new();
-    public List<double> ProfilesGridColumnWidths { get; set; } = new();
     public List<double> UserBasesGridColumnWidths { get; set; } = new();
     public List<double> TemplateGridColumnWidths { get; set; } = new();
 }

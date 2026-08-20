@@ -15,20 +15,17 @@ public partial class MainWindow
     {
         AddGrid.SelectAll();
         UpdateAddSelectionSummary();
-        UpdateOperationSummary();
     }
 
     private void ClearAddButton_Click(object sender, RoutedEventArgs e)
     {
         AddGrid.UnselectAll();
         UpdateAddSelectionSummary();
-        UpdateOperationSummary();
     }
 
     private void AddGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdateAddSelectionSummary();
-        UpdateOperationSummary();
     }
 
     private void RowSelectionCheckBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -84,7 +81,6 @@ public partial class MainWindow
         _addView?.Refresh();
         UpdateVisibleCounts();
         UpdateAddSelectionSummary();
-        UpdateOperationSummary();
     }
 
     private void ManualNewSourceButton_Click(object sender, RoutedEventArgs e)

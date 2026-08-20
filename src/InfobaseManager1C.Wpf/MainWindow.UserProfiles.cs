@@ -9,42 +9,11 @@ namespace InfobaseManager1C.Wpf;
 
 public partial class MainWindow
 {
-    private void ProfilesSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        _profilesView?.Refresh();
-        UpdateVisibleCounts();
-        UpdateProfilesSummary();
-    }
-
-    private void ProfilesOnlyWithFileCheckBox_Changed(object sender, RoutedEventArgs e)
-    {
-        _profilesView?.Refresh();
-        UpdateVisibleCounts();
-        UpdateProfilesSummary();
-    }
-
-    private void ProfilesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        var selectedProfiles = ProfilesGrid.SelectedItems.Cast<WindowsProfileItem>().ToList();
-        _viewModel.SelectedUserProfile = ProfilesGrid.SelectedItem as WindowsProfileItem ?? selectedProfiles.FirstOrDefault();
-
-        if (_addSourceMode == AddSourceMode.ActiveProfile)
-        {
-            SetAddSourceMode(AddSourceMode.ActiveProfile);
-        }
-
-        _userProfileBasesView?.Refresh();
-        UpdateProfilesSummary();
-        UpdateUserProfileBasesSummary();
-        UpdateOperationSummary();
-    }
-
     private void UserProfileBasesSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         _userProfileBasesView?.Refresh();
         UpdateVisibleCounts();
         UpdateUserProfileBasesSummary();
-        UpdateOperationSummary();
     }
 
     private void UsersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -142,7 +111,6 @@ public partial class MainWindow
     private void UserProfileBasesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdateUserProfileBasesSummary();
-        UpdateOperationSummary();
     }
 
     private void UserProfileBasesGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

@@ -25,7 +25,6 @@ public partial class MainWindow : Window
     private readonly ConfigService _configService;
     private ICollectionView? _addView;
     private ICollectionView? _templateView;
-    private ICollectionView? _profilesView;
     private ICollectionView? _userProfileBasesView;
     private readonly ObservableCollection<IbaseSection> _manualSourceSections = [];
     private AddSourceMode _addSourceMode = AddSourceMode.Template;
@@ -65,7 +64,6 @@ public partial class MainWindow : Window
     private void MainWindow_Loaded(object? sender, RoutedEventArgs e)
     {
         var config = _configService.Load();
-        ApplySavedColumnWidths(ProfilesGrid, config.ProfilesGridColumnWidths);
         var needsColumnAutoFit = config.ColumnLayoutVersion < CurrentColumnLayoutVersion;
         if (!needsColumnAutoFit)
         {
@@ -139,27 +137,6 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Открытие справки", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    private void OpenUserProfilesWindowButton_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var window = new UserProfilesWindow(_viewModel)
-            {
-                Owner = this
-            };
-
-            window.ShowDialog();
-            _viewModel.LoadAll();
-            InitializeCollectionViews();
-            SetAddSourceMode(_addSourceMode);
-            RefreshAllViews();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Базы пользователей Windows", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

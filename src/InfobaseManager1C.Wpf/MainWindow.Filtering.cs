@@ -20,17 +20,11 @@ public partial class MainWindow
     private void InitializeCollectionViews()
     {
         _templateView = CollectionViewSource.GetDefaultView(_viewModel.TemplateSections);
-        _profilesView = CollectionViewSource.GetDefaultView(_viewModel.UserProfiles);
         _userProfileBasesView = CollectionViewSource.GetDefaultView(_viewModel.UserProfileSections);
 
         if (_templateView is not null)
         {
             _templateView.Filter = FilterTemplateBase;
-        }
-
-        if (_profilesView is not null)
-        {
-            _profilesView.Filter = FilterProfiles;
         }
 
         if (_userProfileBasesView is not null)
@@ -43,14 +37,11 @@ public partial class MainWindow
     {
         _addView?.Refresh();
         _templateView?.Refresh();
-        _profilesView?.Refresh();
         _userProfileBasesView?.Refresh();
         UpdateVisibleCounts();
         UpdateAddSelectionSummary();
         UpdateTemplateActionSummary();
-        UpdateProfilesSummary();
         UpdateUserProfileBasesSummary();
-        UpdateOperationSummary();
     }
 
     private bool OpenTemplateEditorDialog()
@@ -146,7 +137,6 @@ public partial class MainWindow
         _addView?.Refresh();
         UpdateVisibleCounts();
         UpdateAddSelectionSummary();
-        UpdateOperationSummary();
     }
 
     private string BuildSelectedProfileSourceDescription()
@@ -167,11 +157,6 @@ public partial class MainWindow
         if (TemplateCountTextBlock is not null)
         {
             TemplateCountTextBlock.Text = $"Показано: {_templateView?.Cast<object>().Count() ?? 0}";
-        }
-
-        if (ProfilesCountTextBlock is not null)
-        {
-            ProfilesCountTextBlock.Text = $"Показано: {_profilesView?.Cast<object>().Count() ?? 0}";
         }
 
         if (UserProfileBasesCountTextBlock is not null)
@@ -218,21 +203,6 @@ public partial class MainWindow
 
         return typeAllowed &&
                MatchesSearch(TemplateSearchTextBox.Text, section.Name, section.ConnectValue, section.ConnectTypeLabel, section.Ref);
-    }
-
-    private bool FilterProfiles(object item)
-    {
-        if (item is not WindowsProfileItem profile)
-        {
-            return false;
-        }
-
-        if (ProfilesOnlyWithFileCheckBox.IsChecked == true && !profile.HasIbasesFile)
-        {
-            return false;
-        }
-
-        return MatchesSearch(ProfilesSearchTextBox.Text, profile.Name, profile.IbasesPath, profile.FileStatusLabel);
     }
 
     private bool FilterUserProfileBases(object item)

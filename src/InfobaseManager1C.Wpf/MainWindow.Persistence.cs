@@ -100,7 +100,6 @@ public partial class MainWindow
         config.LastSelectedUserProfilePath = _viewModel.SelectedUserProfile?.ProfilePath ?? string.Empty;
         config.ColumnLayoutVersion = CurrentColumnLayoutVersion;
         config.SourceGridColumnWidths = ReadColumnWidths(AddGrid);
-        config.ProfilesGridColumnWidths = ReadColumnWidths(ProfilesGrid);
         config.UserBasesGridColumnWidths = ReadColumnWidths(UserProfileBasesGrid);
         config.TemplateGridColumnWidths = ReadColumnWidths(TemplateGrid);
         _configService.Save(config);

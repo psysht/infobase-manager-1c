@@ -44,7 +44,6 @@ public sealed class ConfigService
         config.WindowLeft = FiniteOrNull(config.WindowLeft);
         config.WindowTop = FiniteOrNull(config.WindowTop);
         config.SourceGridColumnWidths = NormalizeWidths(config.SourceGridColumnWidths);
-        config.ProfilesGridColumnWidths = NormalizeWidths(config.ProfilesGridColumnWidths);
         config.UserBasesGridColumnWidths = NormalizeWidths(config.UserBasesGridColumnWidths);
         config.TemplateGridColumnWidths = NormalizeWidths(config.TemplateGridColumnWidths);
     }

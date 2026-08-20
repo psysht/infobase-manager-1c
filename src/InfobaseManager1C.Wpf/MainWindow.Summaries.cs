@@ -53,35 +53,6 @@ public partial class MainWindow
             $"Выбрано баз: {selected.Count}. {previewNames}{suffix}. Следующий шаг — выбрать пользователей Windows и проверить изменения.";
     }
 
-    private void UpdateProfilesSummary()
-    {
-        if (ProfilesSummaryTextBlock is null || ProfilesGrid is null)
-        {
-            return;
-        }
-
-        var selectedProfiles = ProfilesGrid.SelectedItems.Cast<WindowsProfileItem>().ToList();
-        if (selectedProfiles.Count == 0)
-        {
-            ProfilesSummaryTextBlock.Text =
-                "Состояние: профили не выбраны. Действие: выберите один или несколько профилей Windows.";
-            return;
-        }
-
-        if (selectedProfiles.Count == 1)
-        {
-            var profile = selectedProfiles[0];
-            ProfilesSummaryTextBlock.Text =
-                $"Состояние: выбран профиль Windows '{profile.Name}'. Действие: ниже можно просматривать и менять его текущие базы.";
-            return;
-        }
-
-        var names = string.Join(", ", selectedProfiles.Take(3).Select(item => item.Name));
-        var suffix = selectedProfiles.Count > 3 ? $" и еще {selectedProfiles.Count - 3}" : string.Empty;
-        ProfilesSummaryTextBlock.Text =
-            $"Состояние: выбрано профилей Windows: {selectedProfiles.Count}. Список: {names}{suffix}. Действие: массовые операции применяются к этому набору профилей.";
-    }
-
     private void UpdateUserProfileBasesSummary()
     {
         if (UserProfileBasesSummaryTextBlock is null || UserProfileBasesGrid is null)
@@ -160,24 +131,6 @@ public partial class MainWindow
         var suffix = selected.Count > 3 ? $" и еще {selected.Count - 3}" : string.Empty;
         UserProfileBasesSummaryTextBlock.Text =
             $"Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Выбрано баз: {selected.Count}. {names}{suffix}.";
-    }
-
-    private void UpdateOperationSummary()
-    {
-        if (GlobalInfoTextBlock is null || AddGrid is null || ProfilesGrid is null || UserProfileBasesGrid is null)
-        {
-            return;
-        }
-
-        var sourceName = _addSourceMode switch
-        {
-            AddSourceMode.ActiveProfile => "выбранный профиль Windows",
-            AddSourceMode.Manual => "базы, добавленные вручную",
-            _ => "эталонный список"
-        };
-
-        GlobalInfoTextBlock.Text =
-            $"Источник: {sourceName}. Выбрано баз: {AddGrid.SelectedItems.Count}. Профилей Windows выбрано: {ProfilesGrid.SelectedItems.Count}. Баз выбранного профиля отмечено: {UserProfileBasesGrid.SelectedItems.Count}.";
     }
 
     private void UpdateTemplateActionSummary()

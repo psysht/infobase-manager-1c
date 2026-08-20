@@ -617,19 +617,5 @@
               Content="Закрыть" />
     </Grid>
 
-    <Grid Visibility="Collapsed">
-      <TextBox x:Name="ProfilesSearchTextBox" />
-      <CheckBox x:Name="ProfilesOnlyWithFileCheckBox" />
-      <DataGrid x:Name="ProfilesGrid" ItemsSource="{Binding UserProfiles}" SelectionMode="Extended">
-        <DataGrid.Columns>
-          <DataGridTextColumn Binding="{Binding Name}" />
-          <DataGridTextColumn Binding="{Binding IbasesPath}" />
-          <DataGridTextColumn Binding="{Binding FileStatusLabel}" />
-        </DataGrid.Columns>
-      </DataGrid>
-      <TextBlock x:Name="ProfilesCountTextBlock" />
-      <TextBlock x:Name="ProfilesSummaryTextBlock" />
-      <TextBlock x:Name="GlobalInfoTextBlock" />
-    </Grid>
   </Grid>
 </Window>
