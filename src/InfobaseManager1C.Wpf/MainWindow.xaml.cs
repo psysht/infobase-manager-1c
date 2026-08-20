@@ -22,6 +22,7 @@ public partial class MainWindow : Window
 
     private readonly MainWindowViewModel _viewModel;
     private readonly IbaseMutationService _previewMutationService;
+    private readonly IbasesParserService _parserService;
     private readonly ConfigService _configService;
     private ICollectionView? _addView;
     private ICollectionView? _templateView;
@@ -32,12 +33,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         var profileService = new ProfileService();
-        var parserService = new IbasesParserService();
-        var mutationService = new IbaseMutationService(profileService, parserService);
+        _parserService = new IbasesParserService();
+        var mutationService = new IbaseMutationService(profileService, _parserService);
         _configService = new ConfigService();
         _previewMutationService = mutationService;
         _viewModel = new MainWindowViewModel(
-            parserService,
+            _parserService,
             new ShellService(),
             profileService);
 

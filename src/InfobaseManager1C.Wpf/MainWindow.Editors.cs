@@ -1,6 +1,5 @@
 using System.Windows;
 using InfobaseManager1C.Wpf.Models;
-using InfobaseManager1C.Wpf.Services;
 using MessageBox = System.Windows.MessageBox;
 
 namespace InfobaseManager1C.Wpf;
@@ -11,7 +10,7 @@ public partial class MainWindow
     {
         try
         {
-            var editorModel = new UserProfileSectionEditorModel(new IbasesParserService(), sourceSection);
+            var editorModel = new UserProfileSectionEditorModel(_parserService, sourceSection);
             var editor = new UserProfileSectionEditorWindow(editorModel)
             {
                 Owner = this
@@ -61,7 +60,7 @@ public partial class MainWindow
     {
         try
         {
-            var editorModel = new UserProfileSectionEditorModel(new IbasesParserService(), sourceSection);
+            var editorModel = new UserProfileSectionEditorModel(_parserService, sourceSection);
             var editor = new UserProfileSectionEditorWindow(editorModel)
             {
                 Owner = this
