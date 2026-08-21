@@ -14,7 +14,6 @@
       <CheckBox HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 ToolTip="Отметить строку для операции"
-                PreviewMouseLeftButtonDown="RowSelectionCheckBox_PreviewMouseLeftButtonDown"
                 IsChecked="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=IsSelected, Mode=TwoWay}" />
     </DataTemplate>
     <Style x:Key="PrimaryButtonStyle"
@@ -234,6 +233,7 @@
                     IsReadOnly="True"
                     ItemsSource="{Binding AddableBases}"
                     SelectionMode="Extended"
+                    PreviewMouseLeftButtonDown="SelectionGrid_PreviewMouseLeftButtonDown"
                     SelectionChanged="AddGrid_SelectionChanged"
                     MouseDoubleClick="AddGrid_MouseDoubleClick"
                     KeyDown="AddGrid_KeyDown"
@@ -396,6 +396,7 @@
                     IsReadOnly="True"
                     ItemsSource="{Binding UserProfileSections}"
                     SelectionMode="Extended"
+                    PreviewMouseLeftButtonDown="SelectionGrid_PreviewMouseLeftButtonDown"
                     SelectionChanged="UserProfileBasesGrid_SelectionChanged"
                     MouseDoubleClick="UserProfileBasesGrid_MouseDoubleClick"
                     ToolTip="Отмечайте базы флажками; также можно использовать Ctrl или Shift. Двойной щелчок открывает редактирование.">
@@ -546,6 +547,7 @@
                       IsReadOnly="True"
                       ItemsSource="{Binding TemplateSections}"
                       SelectionMode="Extended"
+                      PreviewMouseLeftButtonDown="SelectionGrid_PreviewMouseLeftButtonDown"
                       SelectionChanged="TemplateGrid_SelectionChanged"
                       MouseDoubleClick="TemplateGrid_MouseDoubleClick"
                       KeyDown="TemplateGrid_KeyDown"

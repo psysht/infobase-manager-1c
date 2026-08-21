@@ -28,25 +28,38 @@ public partial class MainWindow
         UpdateAddSelectionSummary();
     }
 
-    private void RowSelectionCheckBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void SelectionGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not System.Windows.Controls.CheckBox checkBox)
+        if (sender is not DataGrid dataGrid || e.OriginalSource is not DependencyObject source)
         {
             return;
         }
 
-        DependencyObject? current = checkBox;
-        while (current is not null && current is not DataGridRow)
+        var cell = FindVisualParent<DataGridCell>(source);
+        if (cell?.Column.DisplayIndex != 0)
         {
-            current = VisualTreeHelper.GetParent(current);
+            return;
         }
 
-        if (current is DataGridRow row)
+        var row = FindVisualParent<DataGridRow>(cell);
+        if (row is not null)
         {
             row.IsSelected = !row.IsSelected;
             row.Focus();
+            dataGrid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
             e.Handled = true;
         }
+    }
+
+    private static T? FindVisualParent<T>(DependencyObject? child)
+        where T : DependencyObject
+    {
+        while (child is not null && child is not T)
+        {
+            child = VisualTreeHelper.GetParent(child);
+        }
+
+        return child as T;
     }
 
     private void AddGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
