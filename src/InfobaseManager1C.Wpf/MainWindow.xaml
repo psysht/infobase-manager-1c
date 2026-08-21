@@ -427,7 +427,7 @@
                          ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
               <Button Grid.Column="1"
                       x:Name="NewUserBaseButton"
-                      Width="125"
+                      Width="120"
                       Margin="0,0,8,0"
                       Style="{StaticResource PrimaryButtonStyle}"
                       Click="OpenUserProfileNewButton_Click"
@@ -435,7 +435,7 @@
                       Content="Новая запись" />
               <Button Grid.Column="2"
                       x:Name="AddTemplateToUserButton"
-                      Width="145"
+                      Width="150"
                       Margin="0,0,8,0"
                       Style="{StaticResource PrimaryButtonStyle}"
                       Click="AddTemplateToSelectedUserButton_Click"
