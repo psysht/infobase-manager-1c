@@ -1,7 +1,9 @@
 using System.IO;
 using System.Text;
 using System.Windows;
+using InfobaseManager1C.Core.Domain;
 using InfobaseManager1C.Wpf.Models;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using MessageBox = System.Windows.MessageBox;
 
@@ -9,6 +11,8 @@ namespace InfobaseManager1C.Wpf;
 
 public partial class PreviewWindow : Window, IDisposable
 {
+    private static readonly InfobaseOperationPresetSerializer PresetSerializer = new();
+
     private readonly OperationPreviewDetails _details;
     private readonly Func<PreviewApplySelection, CancellationToken, Task<OperationPreviewDetails>>? _applyAction;
     private readonly bool _supportsMissingFiles;
@@ -68,6 +72,111 @@ public partial class PreviewWindow : Window, IDisposable
 
         File.WriteAllLines(dialog.FileName, lines, new UTF8Encoding(false));
     }
+
+    private void SavePresetButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var selectedRows = _details.Rows.Where(row => row.IsSelected).ToList();
+            if (selectedRows.Count == 0)
+            {
+                MessageBox.Show(this, "Выберите хотя бы одну строку для сохранения набора.", "Набор операций", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "Сохранить набор операций",
+                Filter = "Набор операций 1С (*.1cops.json)|*.1cops.json|JSON (*.json)|*.json",
+                FileName = "operations.1cops.json"
+            };
+            if (dialog.ShowDialog(this) != true)
+            {
+                return;
+            }
+
+            var preset = new InfobaseOperationPreset
+            {
+                OperationKind = _details.PresetKind,
+                CreateMissingFiles = _details.CreateMissingFiles,
+                CreateBackup = _details.CreateBackup,
+                UpdateName = _details.SyncUpdateName,
+                UpdateConnection = _details.SyncUpdateConnection,
+                UpdateAdditionalLines = _details.SyncUpdateAdditionalLines,
+                Items = selectedRows
+                    .Select(row => new InfobaseOperationPresetItem(row.Target, row.ItemName))
+                    .Distinct()
+                    .ToList()
+            };
+
+            File.WriteAllText(dialog.FileName, PresetSerializer.Serialize(preset), new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Ошибка сохранения набора", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void LoadPresetButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Загрузить набор операций",
+                Filter = "Набор операций 1С (*.1cops.json)|*.1cops.json|JSON (*.json)|*.json"
+            };
+            if (dialog.ShowDialog(this) != true)
+            {
+                return;
+            }
+
+            if (new FileInfo(dialog.FileName).Length > InfobaseOperationPresetSerializer.MaximumJsonLength)
+            {
+                throw new InvalidDataException("Файл набора операций слишком большой.");
+            }
+
+            var preset = PresetSerializer.Deserialize(File.ReadAllText(dialog.FileName, Encoding.UTF8));
+            if (preset.OperationKind != _details.PresetKind)
+            {
+                throw new InvalidDataException("Набор создан для другого вида операции.");
+            }
+
+            var selectedKeys = preset.Items
+                .Select(item => BuildPresetItemKey(item.Target, item.ItemName))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var matched = 0;
+            foreach (var row in _details.Rows)
+            {
+                row.IsSelected = row.CanSelect && selectedKeys.Contains(BuildPresetItemKey(row.Target, row.ItemName));
+                if (row.IsSelected)
+                {
+                    matched++;
+                }
+            }
+
+            _details.CreateMissingFiles = preset.CreateMissingFiles;
+            _details.CreateBackup = preset.CreateBackup;
+            _details.SyncUpdateName = preset.UpdateName;
+            _details.SyncUpdateConnection = preset.UpdateConnection;
+            _details.SyncUpdateAdditionalLines = preset.UpdateAdditionalLines;
+            UpdateSelectionSummary();
+
+            MessageBox.Show(
+                this,
+                $"Набор загружен в текущий предпросмотр. Совпало операций: {matched} из {preset.Items.Count}.{Environment.NewLine}{Environment.NewLine}" +
+                "Перед применением проверьте строки и параметры.",
+                "Набор операций",
+                MessageBoxButton.OK,
+                matched == preset.Items.Count ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Ошибка загрузки набора", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static string BuildPresetItemKey(string target, string itemName) => $"{target.Trim()}\u001f{itemName.Trim()}";
 
     private void ExportCsvButton_Click(object sender, RoutedEventArgs e)
     {
@@ -297,6 +406,10 @@ public partial class PreviewWindow : Window, IDisposable
 
     private void UpdateWindowState()
     {
+        var showPresetActions = _details.AllowSelection && !_details.IsResultMode &&
+                                _details.PresetKind != InfobaseOperationKind.None;
+        SavePresetButton.Visibility = showPresetActions ? Visibility.Visible : Visibility.Collapsed;
+        LoadPresetButton.Visibility = showPresetActions ? Visibility.Visible : Visibility.Collapsed;
         CancelButton.Visibility = _details.IsResultMode ? Visibility.Collapsed : Visibility.Visible;
         SelectionColumn.Visibility = _details.AllowSelection && !_details.IsResultMode
             ? Visibility.Visible

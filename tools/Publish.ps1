@@ -3,22 +3,24 @@ param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
-    [string]$OutputPath = ""
+    [string]$OutputPath = "",
+    [switch]$SelfContained
 )
 
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $projectPath = Join-Path $projectRoot "src\InfobaseManager1C.Wpf\InfobaseManager1C.Wpf.csproj"
-$stagingPath = Join-Path $projectRoot "artifacts\publish\$Runtime"
+$publishVariant = if ($SelfContained) { "$Runtime-self-contained" } else { $Runtime }
+$stagingPath = Join-Path $projectRoot "artifacts\publish\$publishVariant"
 $destinationPath = if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    Join-Path $projectRoot "publish\$Runtime"
+    Join-Path $projectRoot "publish\$publishVariant"
 } elseif ([IO.Path]::IsPathRooted($OutputPath)) {
     [IO.Path]::GetFullPath($OutputPath)
 } else {
     [IO.Path]::GetFullPath((Join-Path $projectRoot $OutputPath))
 }
-$protectedFiles = @("ibases.v8i", "appsettings.json", "crash.log")
+$protectedFiles = @("ibases.v8i", "appsettings.json", "crash.log", "operations.log", "operations.previous.log")
 
 if (Test-Path -LiteralPath $stagingPath) {
     $resolvedStaging = Resolve-Path -LiteralPath $stagingPath
@@ -30,10 +32,12 @@ if (Test-Path -LiteralPath $stagingPath) {
     Remove-Item -LiteralPath $resolvedStaging.Path -Recurse -Force
 }
 
+$selfContainedValue = if ($SelfContained) { "true" } else { "false" }
+
 dotnet publish $projectPath `
     -c $Configuration `
     -r $Runtime `
-    --self-contained false `
+    --self-contained $selfContainedValue `
     -o $stagingPath
 
 if ($LASTEXITCODE -ne 0) {
@@ -61,4 +65,5 @@ if (-not (Test-Path -LiteralPath $settingsPath)) {
 Remove-Item -LiteralPath $stagingPath -Recurse -Force
 
 Write-Host "Published to: $destinationPath"
+Write-Host "Runtime mode: $(if ($SelfContained) { 'self-contained' } else { 'framework-dependent' })"
 Write-Host "User data and backup files were preserved."

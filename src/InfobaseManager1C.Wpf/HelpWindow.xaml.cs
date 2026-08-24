@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 using InfobaseManager1C.Wpf.Services;
+using MessageBox = System.Windows.MessageBox;
 
 namespace InfobaseManager1C.Wpf;
 
@@ -207,6 +208,22 @@ public partial class HelpWindow : Window
     }
 
     private static string CleanInline(string text) => text.Replace("`", string.Empty, StringComparison.Ordinal);
+
+    private void OpenOperationLogButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            new ShellService().OpenInNotepad(AppPaths.OperationLogPath);
+        }
+        catch (FileNotFoundException)
+        {
+            MessageBox.Show(this, "Журнал пока пуст: изменяющие операции ещё не выполнялись.", "Журнал операций", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Открытие журнала", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

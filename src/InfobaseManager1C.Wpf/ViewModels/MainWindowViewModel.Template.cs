@@ -1,4 +1,5 @@
 using System.IO;
+using InfobaseManager1C.Core.Domain;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
 
@@ -6,6 +7,9 @@ namespace InfobaseManager1C.Wpf.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
+    private static readonly InfobaseTemplateImportService TemplateImports = new();
+    private static readonly InfobaseValidationService TemplateValidation = new();
+
     public void SelectTemplateSection(IbaseSection? section)
     {
         _selectedTemplateSection = section;
@@ -112,84 +116,81 @@ public sealed partial class MainWindowViewModel
         return FindLatestBackup(AppPaths.DefaultListPath);
     }
 
+    public UserBaseTemplatePreview PreviewAddUserBaseToTemplate(IbaseSection selectedSection)
+    {
+        if (SelectedUserProfile is null)
+        {
+            throw new InvalidOperationException("Выберите пользователя Windows.");
+        }
+
+        if (!SelectedUserProfile.HasIbasesFile || !File.Exists(SelectedUserProfile.IbasesPath))
+        {
+            throw new InvalidOperationException("У выбранного пользователя не найден файл ibases.v8i.");
+        }
+
+        var currentUserSections = _parserService.ParseAllSections(SelectedUserProfile.IbasesPath);
+        var currentCandidate = currentUserSections.FirstOrDefault(item =>
+            string.Equals(item.Name.Trim(), selectedSection.Name.Trim(), StringComparison.CurrentCultureIgnoreCase) &&
+            string.Equals(item.Body.Trim(), selectedSection.Body.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (currentCandidate is null)
+        {
+            throw new InvalidOperationException(
+                "Выбранная база больше не найдена в файле пользователя. Обновите список и повторите операцию.");
+        }
+
+        var templateSections = _parserService.ParseAllSections(AppPaths.DefaultListPath).ToList();
+        var expectedSnapshot = _parserService.GetLastSnapshot(AppPaths.DefaultListPath);
+        var preview = TemplateImports.Preview(
+            IbaseSectionDomainAdapter.ToCoreSection(currentCandidate),
+            templateSections.Select(IbaseSectionDomainAdapter.ToCoreSection).ToList());
+
+        return new UserBaseTemplatePreview(
+            preview.Disposition,
+            preview.ConflictKind,
+            IbaseSectionDomainAdapter.FromCoreSection(preview.Candidate),
+            preview.Existing is null ? null : IbaseSectionDomainAdapter.FromCoreSection(preview.Existing),
+            expectedSnapshot);
+    }
+
+    public string AddUserBaseToTemplate(UserBaseTemplatePreview preview, bool createBackup = true)
+    {
+        if (preview.Disposition != InfobaseTemplateImportDisposition.Add)
+        {
+            throw new InvalidOperationException("Предпросмотр не разрешает добавление этой базы в эталон.");
+        }
+
+        var currentSections = _parserService
+            .ParseAllSections(AppPaths.DefaultListPath, preview.ExpectedTemplateSnapshot)
+            .ToList();
+        var currentPreview = TemplateImports.Preview(
+            IbaseSectionDomainAdapter.ToCoreSection(preview.Candidate),
+            currentSections.Select(IbaseSectionDomainAdapter.ToCoreSection).ToList());
+        if (currentPreview.Disposition != InfobaseTemplateImportDisposition.Add)
+        {
+            throw new InvalidOperationException(
+                "Состояние эталона изменилось после предпросмотра. Обновите данные и повторите операцию.");
+        }
+
+        currentSections.Add(IbaseSectionDomainAdapter.Clone(preview.Candidate));
+        _parserService.SaveSections(currentSections, AppPaths.DefaultListPath, createBackup);
+        LoadAll();
+        StatusText = $"База пользователя добавлена в эталон: {preview.Candidate.Name}.";
+        return createBackup ? FindLatestBackup(AppPaths.DefaultListPath) : string.Empty;
+    }
+
     public TemplateValidationResult ValidateTemplateFile()
     {
         var sections = _parserService.ParseAllSections(AppPaths.DefaultListPath).ToList();
-        var errors = new List<string>();
-        var warnings = new List<string>();
-
-        foreach (var duplicateNameGroup in sections
-                     .Where(section => !string.IsNullOrWhiteSpace(section.Name))
-                     .GroupBy(section => section.Name.Trim(), StringComparer.CurrentCultureIgnoreCase)
-                     .Where(group => group.Count() > 1))
-        {
-            errors.Add(
-                $"Дублируется имя базы '{duplicateNameGroup.Key}': {string.Join(", ", duplicateNameGroup.Select(item => item.Name))}");
-        }
-
-        foreach (var duplicateRefGroup in sections
-                     .Where(section => section.ConnectType == IbaseConnectType.Server && !string.IsNullOrWhiteSpace(section.Ref))
-                     .GroupBy(section => section.Ref.Trim(), StringComparer.OrdinalIgnoreCase)
-                     .Where(group => group.Count() > 1))
-        {
-            errors.Add(
-                $"Дублируется Ref серверной базы '{duplicateRefGroup.Key}': {string.Join(", ", duplicateRefGroup.Select(item => item.Name))}");
-        }
-
-        foreach (var section in sections)
-        {
-            if (string.IsNullOrWhiteSpace(section.Name))
-            {
-                errors.Add("Найдена запись без имени базы.");
-            }
-
-            switch (section.ConnectType)
-            {
-                case IbaseConnectType.Server:
-                    if (string.IsNullOrWhiteSpace(section.Server))
-                    {
-                        errors.Add($"Серверная база '{section.Name}' не содержит сервер.");
-                    }
-
-                    if (string.IsNullOrWhiteSpace(section.Ref))
-                    {
-                        errors.Add($"Серверная база '{section.Name}' не содержит Ref.");
-                    }
-                    break;
-
-                case IbaseConnectType.File:
-                    if (string.IsNullOrWhiteSpace(section.ConnectValue))
-                    {
-                        errors.Add($"Файловая база '{section.Name}' не содержит путь.");
-                    }
-                    else if (!Directory.Exists(section.ConnectValue))
-                    {
-                        warnings.Add($"Файловая база '{section.Name}' ссылается на несуществующий каталог: {section.ConnectValue}");
-                    }
-                    break;
-
-                case IbaseConnectType.Web:
-                    if (string.IsNullOrWhiteSpace(section.ConnectValue))
-                    {
-                        errors.Add($"Web-база '{section.Name}' не содержит адрес.");
-                    }
-                    else if (!Uri.TryCreate(section.ConnectValue, UriKind.Absolute, out var uri) ||
-                             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-                    {
-                        warnings.Add($"Web-база '{section.Name}' содержит подозрительный адрес: {section.ConnectValue}");
-                    }
-                    break;
-
-                case IbaseConnectType.Other:
-                    warnings.Add($"Запись '{section.Name}' имеет нестандартный формат подключения и требует ручной проверки.");
-                    break;
-            }
-
-            if (!section.Body.Contains("Connect=", StringComparison.OrdinalIgnoreCase))
-            {
-                warnings.Add($"Запись '{section.Name}' не содержит строки Connect=.");
-            }
-        }
+        var issues = TemplateValidation.Validate(
+            sections.Select(IbaseSectionDomainAdapter.ToCoreSection).ToList());
+        var errors = issues
+            .Where(issue => issue.Severity == InfobaseValidationSeverity.Error)
+            .Select(issue => issue.Message)
+            .ToList();
+        var warnings = issues
+            .Where(issue => issue.Severity == InfobaseValidationSeverity.Warning)
+            .Select(issue => issue.Message)
+            .ToList();
 
         StatusText = errors.Count == 0 && warnings.Count == 0
             ? "Проверка эталонного файла завершена: проблем не найдено."

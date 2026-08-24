@@ -93,6 +93,11 @@ public partial class MainWindow
             EditUserBaseButton.IsEnabled = hasSelectedFile && UserProfileBasesGrid.SelectedItems.Count == 1;
         }
 
+        if (AddUserBaseToTemplateButton is not null)
+        {
+            AddUserBaseToTemplateButton.IsEnabled = hasSelectedFile && UserProfileBasesGrid.SelectedItems.Count == 1;
+        }
+
         if (DeleteUserBaseButton is not null)
         {
             DeleteUserBaseButton.IsEnabled = hasSelectedFile && UserProfileBasesGrid.SelectedItems.Count > 0;
@@ -123,7 +128,7 @@ public partial class MainWindow
         if (selected.Count == 1)
         {
             UserProfileBasesSummaryTextBlock.Text =
-                $"Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Выбрана база: {selected[0].Name}.";
+                $"Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Выбрана база: {selected[0].Name}. Её можно редактировать, удалить или добавить в эталон.";
             return;
         }
 

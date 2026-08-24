@@ -14,6 +14,7 @@ if (-not (Test-Path -LiteralPath $distribution -PathType Container)) {
 $forbiddenFiles = Get-ChildItem -LiteralPath $distribution -File -Recurse | Where-Object {
     $_.Name -like '*.bak' -or
     $_.Name -like 'crash*.log' -or
+    $_.Name -like 'operations*.log' -or
     $_.Name -like 'wpf_*_log_*.txt' -or
     $_.Name -eq 'appsettings.local.json'
 }

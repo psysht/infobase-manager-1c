@@ -83,7 +83,15 @@ tools\MutationTest.cmd
 .\tools\Verify-PublicDistribution.ps1 -Path .\publish\win-x64
 ```
 
-Процедура подписи описана в [CODE_SIGNING.md](CODE_SIGNING.md).
+Процедура подписи и безопасный сценарий `tools\Sign-Distribution.ps1` описаны в [CODE_SIGNING.md](CODE_SIGNING.md).
+
+Дополнительная portable-сборка со встроенным .NET создается отдельно:
+
+```powershell
+.\tools\Publish.ps1 -Runtime win-x64 -SelfContained
+```
+
+Она попадает в `publish\win-x64-self-contained` и не заменяет компактную framework-dependent сборку.
 Подготовка тега, контрольной суммы и GitHub Release описана в [RELEASE.md](RELEASE.md).
 
 Результат framework-dependent сборки:
@@ -123,6 +131,7 @@ tools\Запустить WPF.cmd
 
 - `MainWindow` - главное окно и координация сценариев; обработчики разделены по массовым операциям, профилям, эталону, фильтрам и редакторам;
 - `MainWindowViewModel` - состояние списков и операции UI; управление эталоном и списками пользователей выделено в отдельные части partial-класса;
+- `IInfobaseValidationRule` - расширение проверки эталона; новое правило реализует интерфейс и передается в `InfobaseValidationService`;
 - `IbaseMutationService` - расчёт и применение подтверждаемого предпросмотра массовых операций;
 - `IbasesParserService` - разбор и сериализация `ibases.v8i`, использующие Core для чтения и записи;
 - `IbasesFileService` (Core) - снимки, контроль конкурентных изменений, сохранение формата и атомарная замена;

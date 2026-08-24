@@ -195,9 +195,21 @@
     <Border Grid.Row="6"
             Margin="0,10,0,0"
             Style="{StaticResource ActionBarBorderStyle}">
-      <StackPanel HorizontalAlignment="Right"
-                  Orientation="Horizontal">
+      <WrapPanel HorizontalAlignment="Right"
+                 Orientation="Horizontal">
+        <Button x:Name="SavePresetButton"
+                Width="145"
+                Click="SavePresetButton_Click"
+                ToolTip="Сохранить выбранные строки и параметры как повторно используемый набор операций"
+                Content="Сохранить набор" />
+        <Button x:Name="LoadPresetButton"
+                Width="145"
+                Margin="8,0,0,0"
+                Click="LoadPresetButton_Click"
+                ToolTip="Загрузить выбор и параметры в заново рассчитанный предпросмотр"
+                Content="Загрузить набор" />
         <Button Width="150"
+                Margin="8,0,0,0"
                 Click="ExportTxtButton_Click"
                 ToolTip="Сохранить предпросмотр или результат операции в текстовый файл"
                 Content="Сохранить TXT" />
@@ -219,7 +231,7 @@
                 Click="ContinueButton_Click"
                 ToolTip="Выполнить отмеченные операции"
                 Content="Применить" />
-      </StackPanel>
+      </WrapPanel>
     </Border>
   </Grid>
 </Window>

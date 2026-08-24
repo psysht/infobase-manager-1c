@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using InfobaseManager1C.Core.Domain;
+using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
 using MessageBox = System.Windows.MessageBox;
@@ -60,6 +62,29 @@ public partial class MainWindow
         }
 
         return child as T;
+    }
+
+    private void SelectionGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not DataGrid dataGrid || e.OriginalSource is not DependencyObject source)
+        {
+            return;
+        }
+
+        var row = FindVisualParent<DataGridRow>(source);
+        if (row is null)
+        {
+            return;
+        }
+
+        if (!row.IsSelected)
+        {
+            dataGrid.UnselectAll();
+            row.IsSelected = true;
+        }
+
+        dataGrid.CurrentItem = row.Item;
+        row.Focus();
     }
 
     private void AddGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -232,6 +257,7 @@ public partial class MainWindow
                     $"Планируется добавлений: {plannedAdds}; обновлений: {plannedUpdates}. " +
                     "Фактическое количество выбранных пользователей показано над таблицей.",
                 Rows = previewDetails.Rows,
+                PresetKind = InfobaseOperationKind.AddOrUpdate,
                 AllowSelection = previewDetails.AllowSelection,
                 ShowCreateMissingFiles = previewDetails.ShowCreateMissingFiles,
                 CreateMissingFiles = previewDetails.CreateMissingFiles,
@@ -270,6 +296,12 @@ public partial class MainWindow
                         SetAddSourceMode(_addSourceMode);
                         RefreshAllViews();
                     }
+
+                    AppendOperationAudit(
+                        "Добавление и изменение баз",
+                        request.SelectedRows,
+                        resultDetails.Rows,
+                        request.CreateBackup);
 
                     _viewModel.SetStatus("Добавление и изменение баз завершено.");
                     return resultDetails;
@@ -324,6 +356,7 @@ public partial class MainWindow
                 Summary =
                     $"Выбрано баз: {selectedBases.Count}. Отметьте пользователей Windows для удаления совпадений по Ref, пути или URL.",
                 Rows = rows,
+                PresetKind = InfobaseOperationKind.Delete,
                 AllowSelection = true,
                 ShowBackupOption = true
             };
@@ -366,6 +399,14 @@ public partial class MainWindow
                         RefreshAllViews();
                     }
 
+                    AppendOperationAudit(
+                        "Удаление баз",
+                        request.SelectedRows,
+                        result.ProfileStatuses.Values.Count(status =>
+                            !status.StartsWith("Ошибка", StringComparison.OrdinalIgnoreCase)),
+                        result.Errors,
+                        request.CreateBackup);
+
                     return new OperationPreviewDetails
                     {
                         Title = "Результат удаления баз",
@@ -397,6 +438,33 @@ public partial class MainWindow
         {
             MessageBox.Show(ex.Message, "Удаление баз", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void AppendOperationAudit(
+        string operation,
+        IReadOnlyCollection<PreviewDiffRow> selectedRows,
+        IReadOnlyCollection<PreviewDiffRow> resultRows,
+        bool createBackup)
+    {
+        var errors = resultRows.Count(row => row.Status.StartsWith("Ошибка", StringComparison.OrdinalIgnoreCase));
+        AppendOperationAudit(operation, selectedRows, resultRows.Count - errors, errors, createBackup);
+    }
+
+    private void AppendOperationAudit(
+        string operation,
+        IReadOnlyCollection<PreviewDiffRow> selectedRows,
+        int successfulOperations,
+        int errors,
+        bool createBackup)
+    {
+        _auditLogService.TryAppend(new OperationAuditEntry(
+            DateTimeOffset.Now,
+            operation,
+            selectedRows.Select(row => row.Target).Distinct(StringComparer.CurrentCultureIgnoreCase).ToList(),
+            selectedRows.Count,
+            successfulOperations,
+            errors,
+            createBackup));
     }
 
 }

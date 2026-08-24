@@ -48,6 +48,18 @@ jobs:
         shell: pwsh
         run: ./tools/SmokeTest.ps1 -Path ./publish/win-x64 -TimeoutSeconds 30
 
+      - name: Publish self-contained Windows x64 application
+        shell: pwsh
+        run: ./tools/Publish.ps1 -Configuration Release -Runtime win-x64 -SelfContained
+
+      - name: Verify self-contained distribution contents
+        shell: pwsh
+        run: ./tools/Verify-PublicDistribution.ps1 -Path ./publish/win-x64-self-contained
+
+      - name: Smoke test self-contained application startup
+        shell: pwsh
+        run: ./tools/SmokeTest.ps1 -Path ./publish/win-x64-self-contained -TimeoutSeconds 30
+
       - name: Create release files
         shell: pwsh
         run: |
@@ -55,11 +67,17 @@ jobs:
           $version = [string]$project.Project.PropertyGroup.Version
           $archiveName = "InfobaseManager1C-win-x64-$version.zip"
           $archivePath = Join-Path './artifacts' $archiveName
+          $selfContainedArchiveName = "InfobaseManager1C-win-x64-self-contained-$version.zip"
+          $selfContainedArchivePath = Join-Path './artifacts' $selfContainedArchiveName
           Compress-Archive -Path ./publish/win-x64/* -DestinationPath $archivePath -CompressionLevel Optimal
+          Compress-Archive -Path ./publish/win-x64-self-contained/* -DestinationPath $selfContainedArchivePath -CompressionLevel Optimal
           $hash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $selfContainedHash = (Get-FileHash -LiteralPath $selfContainedArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $archiveName" | Out-File -FilePath "$archivePath.sha256" -Encoding ascii
+          "$selfContainedHash  $selfContainedArchiveName" | Out-File -FilePath "$selfContainedArchivePath.sha256" -Encoding ascii
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "RELEASE_ARCHIVE=$archivePath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "SELF_CONTAINED_RELEASE_ARCHIVE=$selfContainedArchivePath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Upload verified release files
         uses: actions/upload-artifact@v7
@@ -68,6 +86,8 @@ jobs:
           path: |
             ${{ env.RELEASE_ARCHIVE }}
             ${{ env.RELEASE_ARCHIVE }}.sha256
+            ${{ env.SELF_CONTAINED_RELEASE_ARCHIVE }}
+            ${{ env.SELF_CONTAINED_RELEASE_ARCHIVE }}.sha256
           if-no-files-found: error
           retention-days: 14
 
@@ -86,6 +106,8 @@ jobs:
           gh release create $env:GITHUB_REF_NAME `
             $env:RELEASE_ARCHIVE `
             "$env:RELEASE_ARCHIVE.sha256" `
+            $env:SELF_CONTAINED_RELEASE_ARCHIVE `
+            "$env:SELF_CONTAINED_RELEASE_ARCHIVE.sha256" `
             --verify-tag `
             --title "Менеджер списков баз 1С $env:APP_VERSION" `
             @notesArguments

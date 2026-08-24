@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
 using MessageBox = System.Windows.MessageBox;
@@ -44,21 +43,6 @@ public partial class MainWindow
         {
             DuplicateTemplateButton_Click(sender, new RoutedEventArgs());
             e.Handled = true;
-        }
-    }
-
-    private void TemplateGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        var dependencyObject = e.OriginalSource as DependencyObject;
-        while (dependencyObject is not null && dependencyObject is not DataGridRow)
-        {
-            dependencyObject = VisualTreeHelper.GetParent(dependencyObject);
-        }
-
-        if (dependencyObject is DataGridRow row && !row.IsSelected)
-        {
-            row.IsSelected = true;
-            row.Focus();
         }
     }
 

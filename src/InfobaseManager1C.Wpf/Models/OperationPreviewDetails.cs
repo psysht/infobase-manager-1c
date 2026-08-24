@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using InfobaseManager1C.Core.Domain;
 using InfobaseManager1C.Wpf.Infrastructure;
 
 namespace InfobaseManager1C.Wpf.Models;
@@ -32,6 +33,8 @@ public sealed class OperationPreviewDetails : ObservableObject
     }
 
     public ObservableCollection<PreviewDiffRow> Rows { get; init; } = new();
+
+    public InfobaseOperationKind PresetKind { get; init; }
 
     public bool AllowSelection
     {

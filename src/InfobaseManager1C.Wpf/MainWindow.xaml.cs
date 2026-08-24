@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Data;
+using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
 using InfobaseManager1C.Wpf.ViewModels;
@@ -24,6 +25,7 @@ public partial class MainWindow : Window
     private readonly IbaseMutationService _previewMutationService;
     private readonly IbasesParserService _parserService;
     private readonly ConfigService _configService;
+    private readonly OperationAuditLogService _auditLogService;
     private ICollectionView? _addView;
     private ICollectionView? _templateView;
     private ICollectionView? _userProfileBasesView;
@@ -36,6 +38,7 @@ public partial class MainWindow : Window
         _parserService = new IbasesParserService();
         var mutationService = new IbaseMutationService(profileService, _parserService);
         _configService = new ConfigService();
+        _auditLogService = new OperationAuditLogService(AppPaths.OperationLogPath);
         _previewMutationService = mutationService;
         _viewModel = new MainWindowViewModel(
             _parserService,

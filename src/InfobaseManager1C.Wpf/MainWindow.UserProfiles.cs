@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using InfobaseManager1C.Core.Domain;
+using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 using MessageBox = System.Windows.MessageBox;
 
@@ -209,6 +211,98 @@ public partial class MainWindow
 
         OpenUserProfileEditor(section);
     }
+
+    private void AddUserBaseToTemplateButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (UserProfileBasesGrid.SelectedItems.Count != 1 ||
+                UserProfileBasesGrid.SelectedItem is not IbaseSection selectedSection)
+            {
+                throw new InvalidOperationException("Выберите одну базу пользователя для добавления в эталон.");
+            }
+
+            var preview = _viewModel.PreviewAddUserBaseToTemplate(selectedSection);
+            if (preview.Disposition == InfobaseTemplateImportDisposition.AlreadyExists)
+            {
+                MessageBox.Show(
+                    this,
+                    $"База '{preview.Candidate.Name}' уже есть в эталоне и полностью совпадает с выбранной записью.",
+                    "Добавление в эталон",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                return;
+            }
+
+            if (preview.Disposition == InfobaseTemplateImportDisposition.Conflict)
+            {
+                var conflictDescription = preview.ConflictKind == InfobaseTemplateImportConflictKind.Name
+                    ? "совпадает имя, но отличаются параметры"
+                    : "совпадает Ref или подключение";
+                MessageBox.Show(
+                    this,
+                    $"База не будет добавлена автоматически: {conflictDescription}.{Environment.NewLine}{Environment.NewLine}" +
+                    $"Выбрано у пользователя: {preview.Candidate.Name}{Environment.NewLine}" +
+                    $"Найдено в эталоне: {preview.Existing?.Name}{Environment.NewLine}{Environment.NewLine}" +
+                    "Проверьте записи и при необходимости измените эталон вручную.",
+                    "Конфликт с эталоном",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+
+            var profileName = _viewModel.SelectedUserProfile?.Name ?? "выбранный пользователь";
+            var confirmation = new OperationConfirmationWindow(
+                "Предпросмотр добавления в эталон",
+                $"Добавить выбранную базу пользователя в эталонный список?{Environment.NewLine}{Environment.NewLine}" +
+                $"Пользователь Windows: {profileName}{Environment.NewLine}" +
+                $"База: {preview.Candidate.Name}{Environment.NewLine}" +
+                $"Тип: {preview.Candidate.ConnectTypeLabel}{Environment.NewLine}" +
+                $"Подключение: {BuildConnectionPreview(preview.Candidate)}{Environment.NewLine}{Environment.NewLine}" +
+                "Совпадений и конфликтов в эталоне не найдено.",
+                "Добавить")
+            {
+                Owner = this
+            };
+
+            if (confirmation.ShowDialog() != true)
+            {
+                return;
+            }
+
+            var backupPath = _viewModel.AddUserBaseToTemplate(preview, confirmation.CreateBackup);
+            _auditLogService.TryAppend(new OperationAuditEntry(
+                DateTimeOffset.Now,
+                "Добавление базы пользователя в эталон",
+                [profileName],
+                SelectedOperations: 1,
+                SuccessfulOperations: 1,
+                Errors: 0,
+                confirmation.CreateBackup));
+            InitializeCollectionViews();
+            SetAddSourceMode(_addSourceMode);
+            RefreshAllViews();
+            var backupMessage = confirmation.CreateBackup
+                ? $"{Environment.NewLine}{Environment.NewLine}Резервная копия:{Environment.NewLine}{backupPath}"
+                : $"{Environment.NewLine}{Environment.NewLine}Резервная копия не создавалась.";
+            MessageBox.Show(
+                this,
+                $"База '{preview.Candidate.Name}' добавлена в эталон.{backupMessage}",
+                "Добавление в эталон",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Добавление в эталон", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static string BuildConnectionPreview(IbaseSection section) => section.ConnectType switch
+    {
+        IbaseConnectType.Server => $"сервер {section.Server}, Ref {section.Ref}",
+        _ => section.ConnectValue
+    };
 
     private void DeleteUserProfileBaseButton_Click(object sender, RoutedEventArgs e)
     {

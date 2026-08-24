@@ -397,9 +397,18 @@
                     ItemsSource="{Binding UserProfileSections}"
                     SelectionMode="Extended"
                     PreviewMouseLeftButtonDown="SelectionGrid_PreviewMouseLeftButtonDown"
+                    PreviewMouseRightButtonDown="SelectionGrid_PreviewMouseRightButtonDown"
                     SelectionChanged="UserProfileBasesGrid_SelectionChanged"
                     MouseDoubleClick="UserProfileBasesGrid_MouseDoubleClick"
                     ToolTip="Отмечайте базы флажками; также можно использовать Ctrl или Shift. Двойной щелчок открывает редактирование.">
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Редактировать" Click="OpenUserProfileEditButton_Click" />
+                <MenuItem Header="В эталон" Click="AddUserBaseToTemplateButton_Click" />
+                <Separator />
+                <MenuItem Header="Удалить" Click="DeleteUserProfileBaseButton_Click" />
+              </ContextMenu>
+            </DataGrid.ContextMenu>
             <DataGrid.Columns>
               <DataGridTemplateColumn Width="34" MinWidth="34" MaxWidth="34" CanUserResize="False" Header="✓" CellTemplate="{StaticResource RowSelectionCheckBoxTemplate}" />
               <DataGridTextColumn Width="1.8*" Binding="{Binding Name}" Header="Имя базы" />
@@ -415,6 +424,7 @@
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -443,13 +453,21 @@
                       ToolTip="Выбрать базы из эталона и добавить выбранному пользователю"
                       Content="Добавить из эталона" />
               <Button Grid.Column="3"
+                      x:Name="AddUserBaseToTemplateButton"
+                      Width="110"
+                      Margin="0,0,8,0"
+                      Style="{StaticResource PrimaryButtonStyle}"
+                      Click="AddUserBaseToTemplateButton_Click"
+                      ToolTip="Проверить и добавить выбранную базу пользователя в эталонный список"
+                      Content="В эталон" />
+              <Button Grid.Column="4"
                       x:Name="EditUserBaseButton"
                       Width="125"
                       Margin="0,0,8,0"
                       Click="OpenUserProfileEditButton_Click"
                       ToolTip="Изменить выбранную базу"
                       Content="Редактировать" />
-              <Button Grid.Column="4"
+              <Button Grid.Column="5"
                       x:Name="DeleteUserBaseButton"
                       Width="110"
                       Style="{StaticResource DangerActionButtonStyle}"
@@ -551,8 +569,16 @@
                       SelectionChanged="TemplateGrid_SelectionChanged"
                       MouseDoubleClick="TemplateGrid_MouseDoubleClick"
                       KeyDown="TemplateGrid_KeyDown"
-                      PreviewMouseRightButtonDown="TemplateGrid_PreviewMouseRightButtonDown"
+                      PreviewMouseRightButtonDown="SelectionGrid_PreviewMouseRightButtonDown"
                       ToolTip="Отмечайте записи флажками; также можно использовать Ctrl или Shift. Двойной щелчок открывает редактирование.">
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Редактировать" Click="EditTemplateButton_Click" />
+                <MenuItem Header="Создать копию" Click="DuplicateTemplateButton_Click" />
+                <Separator />
+                <MenuItem Header="Удалить" Click="DeleteTemplateButton_Click" />
+              </ContextMenu>
+            </DataGrid.ContextMenu>
             <DataGrid.Columns>
                 <DataGridTemplateColumn Width="34" MinWidth="34" MaxWidth="34" CanUserResize="False" Header="✓" CellTemplate="{StaticResource RowSelectionCheckBoxTemplate}" />
                 <DataGridTextColumn Width="1.8*" MinWidth="220" Binding="{Binding Name}" Header="Имя базы" />

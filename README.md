@@ -20,7 +20,7 @@
 ## Требования
 
 - Windows 10 или Windows 11;
-- .NET 8 Desktop Runtime для framework-dependent сборки;
+- .NET 8 Desktop Runtime для компактной framework-dependent сборки; отдельная self-contained сборка уже содержит .NET;
 - права доступа к изменяемым профилям Windows;
 - каталог программы, доступный текущему пользователю для записи настроек, эталона, журналов и резервных копий.
 
@@ -34,6 +34,12 @@ dotnet build .\InfobaseManager1C.sln -c Release
 
 ```powershell
 .\tools\Publish.ps1
+```
+
+Необязательная увеличенная сборка без отдельной установки .NET:
+
+```powershell
+.\tools\Publish.ps1 -SelfContained
 ```
 
 Сценарий публикует сборку через промежуточный каталог и сохраняет рабочие
