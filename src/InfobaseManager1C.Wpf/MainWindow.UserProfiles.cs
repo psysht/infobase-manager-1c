@@ -112,7 +112,18 @@ public partial class MainWindow
 
     private void UserProfileBasesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        UpdateVisibleCounts();
         UpdateUserProfileBasesSummary();
+    }
+
+    private void SelectAllUserBasesButton_Click(object sender, RoutedEventArgs e)
+    {
+        UserProfileBasesGrid.SelectAll();
+    }
+
+    private void ClearUserBasesSelectionButton_Click(object sender, RoutedEventArgs e)
+    {
+        UserProfileBasesGrid.UnselectAll();
     }
 
     private void UserProfileBasesGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

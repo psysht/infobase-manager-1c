@@ -61,7 +61,7 @@
               ToolTip="Перечитать эталонный список и списки баз пользователей Windows"
               Content="Обновить" />
       <Button Grid.Column="3"
-              Width="140"
+              Width="155"
               Margin="0,0,4,0"
               Click="HelpButton_Click"
               ToolTip="Открыть справку и сведения о лицензии"
@@ -127,7 +127,6 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0"
                        Margin="0,0,10,0"
@@ -145,20 +144,23 @@
               <CheckBox x:Name="AddFilterWebCheckBox" Margin="0,0,10,0" IsChecked="True" Checked="AddFilterChanged" Unchecked="AddFilterChanged" Content="Web" />
               <CheckBox x:Name="AddFilterOtherCheckBox" IsChecked="True" Checked="AddFilterChanged" Unchecked="AddFilterChanged" Content="Другие" />
             </WrapPanel>
-            <Button Grid.Column="3"
-                    Width="105"
-                    Margin="8,0,6,0"
-                    Click="SelectAllAddButton_Click"
-                    ToolTip="Выбрать все показанные базы"
-                    Content="Выбрать все" />
-            <Button Grid.Column="4"
-                    Width="110"
-                    Margin="0,0,6,0"
-                    Click="ClearAddButton_Click"
-                    ToolTip="Снять выделение со всех баз"
-                    Content="Очистить выбор" />
-            <TextBlock Grid.Column="5"
+            <StackPanel Grid.Column="3"
+                        Margin="8,0,8,0"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal">
+              <Button Width="115"
+                      Margin="0,0,6,0"
+                      Click="SelectAllAddButton_Click"
+                      ToolTip="Выбрать все показанные базы"
+                      Content="Выбрать все" />
+              <Button Width="125"
+                      Click="ClearAddButton_Click"
+                      ToolTip="Снять выделение со всех баз"
+                      Content="Очистить выбор" />
+            </StackPanel>
+            <TextBlock Grid.Column="4"
                        x:Name="AddCountTextBlock"
+                       Width="185"
                        VerticalAlignment="Center"
                        Foreground="#475467"
                        Text="Показано: 0" />
@@ -234,10 +236,22 @@
                     ItemsSource="{Binding AddableBases}"
                     SelectionMode="Extended"
                     PreviewMouseLeftButtonDown="SelectionGrid_PreviewMouseLeftButtonDown"
+                    PreviewMouseRightButtonDown="SelectionGrid_PreviewMouseRightButtonDown"
                     SelectionChanged="AddGrid_SelectionChanged"
                     MouseDoubleClick="AddGrid_MouseDoubleClick"
                     KeyDown="AddGrid_KeyDown"
                     ToolTip="Выберите базы для добавления или изменения у пользователей Windows">
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Добавить базу вручную" Click="ManualNewSourceButton_Click" />
+                <Separator />
+                <MenuItem Header="Выбрать все" Click="SelectAllAddButton_Click" />
+                <MenuItem Header="Очистить выбор" Click="ClearAddButton_Click" />
+                <Separator />
+                <MenuItem Header="Добавить или изменить..." Click="AddBasesButton_Click" />
+                <MenuItem Header="Удалить базы..." Click="DeleteBasesFromProfilesButton_Click" />
+              </ContextMenu>
+            </DataGrid.ContextMenu>
             <DataGrid.Columns>
               <DataGridTemplateColumn Width="34" MinWidth="34" MaxWidth="34" CanUserResize="False" Header="✓" CellTemplate="{StaticResource RowSelectionCheckBoxTemplate}" />
               <DataGridTextColumn Width="1.8*" Binding="{Binding Name}" Header="Имя базы" />
@@ -381,8 +395,23 @@
               <CheckBox x:Name="UserFilterWebCheckBox" Margin="0,0,10,0" IsChecked="True" Checked="UserFilterChanged" Unchecked="UserFilterChanged" Content="Web" />
               <CheckBox x:Name="UserFilterOtherCheckBox" IsChecked="True" Checked="UserFilterChanged" Unchecked="UserFilterChanged" Content="Другие" />
             </WrapPanel>
+            <StackPanel Grid.Column="3"
+                        Margin="8,0,8,0"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal">
+              <Button Width="115"
+                      Margin="0,0,6,0"
+                      Click="SelectAllUserBasesButton_Click"
+                      ToolTip="Выбрать все показанные базы пользователя"
+                      Content="Выбрать все" />
+              <Button Width="125"
+                      Click="ClearUserBasesSelectionButton_Click"
+                      ToolTip="Снять выделение со всех баз пользователя"
+                      Content="Очистить выбор" />
+            </StackPanel>
             <TextBlock Grid.Column="4"
                        x:Name="UserProfileBasesCountTextBlock"
+                       Width="185"
                        Margin="12,0,0,0"
                        VerticalAlignment="Center"
                        Foreground="#475467"
@@ -403,6 +432,12 @@
                     ToolTip="Отмечайте базы флажками; также можно использовать Ctrl или Shift. Двойной щелчок открывает редактирование.">
             <DataGrid.ContextMenu>
               <ContextMenu>
+                <MenuItem Header="Новая запись" Click="OpenUserProfileNewButton_Click" />
+                <MenuItem Header="Добавить из эталона" Click="AddTemplateToSelectedUserButton_Click" />
+                <Separator />
+                <MenuItem Header="Выбрать все" Click="SelectAllUserBasesButton_Click" />
+                <MenuItem Header="Очистить выбор" Click="ClearUserBasesSelectionButton_Click" />
+                <Separator />
                 <MenuItem Header="Редактировать" Click="OpenUserProfileEditButton_Click" />
                 <MenuItem Header="В эталон" Click="AddUserBaseToTemplateButton_Click" />
                 <Separator />
@@ -511,7 +546,7 @@
                         Click="CheckTemplateFileButton_Click"
                         ToolTip="Проверить эталонный файл"
                         Content="Проверить файл" />
-                <Button Width="130"
+                <Button Width="145"
                         Margin="0,0,8,0"
                         Click="SortTemplateButton_Click"
                         ToolTip="Отсортировать записи в файле по имени и сохранить"
@@ -551,8 +586,23 @@
               <CheckBox x:Name="TemplateFilterWebCheckBox" Margin="0,0,12,0" IsChecked="True" Checked="TemplateFilterChanged" Unchecked="TemplateFilterChanged" Content="Web" />
               <CheckBox x:Name="TemplateFilterOtherCheckBox" IsChecked="True" Checked="TemplateFilterChanged" Unchecked="TemplateFilterChanged" Content="Другие" />
             </WrapPanel>
+            <StackPanel Grid.Column="3"
+                        Margin="8,0,8,0"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal">
+              <Button Width="115"
+                      Margin="0,0,6,0"
+                      Click="SelectAllTemplateButton_Click"
+                      ToolTip="Выбрать все показанные записи эталона"
+                      Content="Выбрать все" />
+              <Button Width="125"
+                      Click="ClearTemplateSelectionButton_Click"
+                      ToolTip="Снять выделение со всех записей эталона"
+                      Content="Очистить выбор" />
+            </StackPanel>
             <TextBlock Grid.Column="4"
                        x:Name="TemplateCountTextBlock"
+                       Width="185"
                        VerticalAlignment="Center"
                        Foreground="#475467"
                        Text="Показано: 0" />
@@ -573,6 +623,11 @@
                       ToolTip="Отмечайте записи флажками; также можно использовать Ctrl или Shift. Двойной щелчок открывает редактирование.">
             <DataGrid.ContextMenu>
               <ContextMenu>
+                <MenuItem Header="Новая запись" Click="NewTemplateButton_Click" />
+                <Separator />
+                <MenuItem Header="Выбрать все" Click="SelectAllTemplateButton_Click" />
+                <MenuItem Header="Очистить выбор" Click="ClearTemplateSelectionButton_Click" />
+                <Separator />
                 <MenuItem Header="Редактировать" Click="EditTemplateButton_Click" />
                 <MenuItem Header="Создать копию" Click="DuplicateTemplateButton_Click" />
                 <Separator />

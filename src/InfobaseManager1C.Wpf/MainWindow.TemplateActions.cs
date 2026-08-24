@@ -12,7 +12,18 @@ public partial class MainWindow
     private void TemplateGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         _viewModel.SelectTemplateSection(TemplateGrid.SelectedItem as IbaseSection);
+        UpdateVisibleCounts();
         UpdateTemplateActionSummary();
+    }
+
+    private void SelectAllTemplateButton_Click(object sender, RoutedEventArgs e)
+    {
+        TemplateGrid.SelectAll();
+    }
+
+    private void ClearTemplateSelectionButton_Click(object sender, RoutedEventArgs e)
+    {
+        TemplateGrid.UnselectAll();
     }
 
     private void TemplateGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

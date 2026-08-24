@@ -27,6 +27,7 @@ public partial class MainWindow
 
     private void AddGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        UpdateVisibleCounts();
         UpdateAddSelectionSummary();
     }
 

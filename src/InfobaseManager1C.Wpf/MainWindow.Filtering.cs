@@ -151,17 +151,20 @@ public partial class MainWindow
     {
         if (AddCountTextBlock is not null)
         {
-            AddCountTextBlock.Text = $"Показано: {_addView?.Cast<object>().Count() ?? 0}";
+            AddCountTextBlock.Text =
+                $"Показано: {_addView?.Cast<object>().Count() ?? 0} · Выбрано: {AddGrid?.SelectedItems.Count ?? 0}";
         }
 
         if (TemplateCountTextBlock is not null)
         {
-            TemplateCountTextBlock.Text = $"Показано: {_templateView?.Cast<object>().Count() ?? 0}";
+            TemplateCountTextBlock.Text =
+                $"Показано: {_templateView?.Cast<object>().Count() ?? 0} · Выбрано: {TemplateGrid?.SelectedItems.Count ?? 0}";
         }
 
         if (UserProfileBasesCountTextBlock is not null)
         {
-            UserProfileBasesCountTextBlock.Text = $"Показано: {_userProfileBasesView?.Cast<object>().Count() ?? 0}";
+            UserProfileBasesCountTextBlock.Text =
+                $"Показано: {_userProfileBasesView?.Cast<object>().Count() ?? 0} · Выбрано: {UserProfileBasesGrid?.SelectedItems.Count ?? 0}";
         }
     }
 
