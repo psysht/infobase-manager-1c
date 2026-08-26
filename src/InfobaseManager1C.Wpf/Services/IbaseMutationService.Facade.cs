@@ -13,6 +13,6 @@ public sealed partial class IbaseMutationService
         return PreviewAddBasesDetails(
             sections.ToList(),
             options,
-            profiles.Select(profile => new DirectoryInfo(profile.ProfilePath)));
+            profiles);
     }
 }

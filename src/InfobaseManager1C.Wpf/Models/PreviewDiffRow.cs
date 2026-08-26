@@ -1,5 +1,6 @@
 using InfobaseManager1C.Wpf.Infrastructure;
 using InfobaseManager1C.Core.Files;
+using InfobaseManager1C.Core.Maintenance;
 
 namespace InfobaseManager1C.Wpf.Models;
 
@@ -16,6 +17,7 @@ public sealed class PreviewDiffRow : ObservableObject
     public bool CanSelect { get; init; } = true;
     public IbaseSection? SourceSection { get; init; }
     public IbasesFileSnapshot? ExpectedFileSnapshot { get; init; }
+    public OneCCacheScope CacheScope { get; init; }
 
     public bool IsSelected
     {
@@ -27,6 +29,11 @@ public sealed class PreviewDiffRow : ObservableObject
     {
         get
         {
+            if (Status.Contains("UAC", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Uac";
+            }
+
             if (Status.StartsWith("Ошибка", StringComparison.OrdinalIgnoreCase) ||
                 Status.Contains("Нет файла", StringComparison.OrdinalIgnoreCase) ||
                 Status.Contains("не найдена", StringComparison.OrdinalIgnoreCase))

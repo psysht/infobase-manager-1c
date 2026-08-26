@@ -1,5 +1,6 @@
 using System.Windows;
 using InfobaseManager1C.Wpf.Models;
+using InfobaseManager1C.Wpf.Services;
 
 namespace InfobaseManager1C.Wpf;
 
@@ -61,9 +62,21 @@ public partial class MainWindow
         }
 
         var hasSelectedFile = _viewModel.SelectedUserProfile?.HasIbasesFile == true;
+        if (ReadUserIbasesWithUacButton is not null)
+        {
+            var showElevationWarning = _viewModel.SelectedUserProfile is
+                { RequiresElevationForIbases: true, IsIbasesStatusVerified: false }
+                && !ProcessElevationService.IsElevated();
+            ReadUserIbasesWithUacButton.Visibility = showElevationWarning ? Visibility.Visible : Visibility.Collapsed;
+            if (UserBasesUacBanner is not null)
+            {
+                UserBasesUacBanner.Visibility = showElevationWarning ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
         if (CreateUserIbasesButton is not null)
         {
-            CreateUserIbasesButton.Visibility = _viewModel.SelectedUserProfile is not null && !hasSelectedFile
+            CreateUserIbasesButton.Visibility = _viewModel.SelectedUserProfile is
+                { HasIbasesFile: false, IsIbasesStatusVerified: true }
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }
@@ -107,6 +120,14 @@ public partial class MainWindow
         {
             UserProfileBasesSummaryTextBlock.Text =
                 "Пользователь Windows не выбран. Выберите пользователя в поле сверху.";
+            return;
+        }
+
+        if (!_viewModel.SelectedUserProfile.IsIbasesStatusVerified)
+        {
+            UserProfileBasesSummaryTextBlock.Text = _viewModel.SelectedUserProfile.RequiresElevationForIbases
+                ? $"Нет доступа к ibases.v8i пользователя Windows '{_viewModel.SelectedUserProfile.Name}' с текущими правами. Нажмите «Прочитать через UAC»."
+                : $"Проверяется доступ к ibases.v8i пользователя Windows '{_viewModel.SelectedUserProfile.Name}'.";
             return;
         }
 

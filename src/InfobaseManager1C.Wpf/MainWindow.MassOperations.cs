@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using InfobaseManager1C.Core.Domain;
+using InfobaseManager1C.Core.Maintenance;
 using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
@@ -282,12 +283,10 @@ public partial class MainWindow
                     OperationPreviewDetails resultDetails;
                     try
                     {
-                        resultDetails = await Task.Run(
-                            () => _previewMutationService.ApplyAddBasesFromPreview(
-                                request,
-                                selectedOptions,
-                                AppPaths.AppDirectory,
-                                cancellationToken),
+                        resultDetails = await ApplyMassProfileMergeAsync(
+                            request,
+                            selectedOptions,
+                            availableUsers,
                             cancellationToken);
                     }
                     finally
@@ -341,12 +340,21 @@ public partial class MainWindow
                     Target = user.Name,
                     ProfilePath = user.ProfilePath,
                     ItemName = $"Выбрано баз: {selectedBases.Count}",
-                    BeforeValue = user.HasIbasesFile ? "Файл найден" : "Нет файла",
+                    BeforeValue = user.RequiresElevationForIbases && user.IsIbasesStatusVerified
+                        ? "Список проверен через UAC"
+                        : !user.IsIbasesStatusVerified
+                        ? "Статус файла не проверен"
+                        : user.HasIbasesFile ? "Файл найден" : "Нет файла",
                     AfterValue = "Удалить найденные совпадения",
-                    Status = user.HasIbasesFile ? "Будет проверен" : "Нет файла ibases.v8i",
-                    CanSelect = user.HasIbasesFile,
-                    IsSelected = user.HasIbasesFile,
-                    ExpectedFileSnapshot = user.HasIbasesFile
+                    Status = user.RequiresElevationForIbases && user.IsIbasesStatusVerified
+                        ? "Будет выполнен через UAC"
+                        : !user.IsIbasesStatusVerified
+                        ? "Доступ будет проверен при выполнении"
+                        : user.HasIbasesFile ? "Будет проверен" : "Нет файла ibases.v8i",
+                    CanSelect = user.RequiresElevationForIbases || !user.IsIbasesStatusVerified || user.HasIbasesFile,
+                    IsSelected = user.RequiresElevationForIbases || !user.IsIbasesStatusVerified || user.HasIbasesFile,
+                    ExpectedFileSnapshot = user.IsIbasesStatusVerified && user.HasIbasesFile &&
+                                           !user.RequiresElevationForIbases
                         ? _viewModel.CaptureIbasesSnapshot(user.IbasesPath)
                         : null
                 }));
@@ -366,30 +374,13 @@ public partial class MainWindow
                 previewDetails,
                 async (request, cancellationToken) =>
                 {
-                    var selectedPaths = request.SelectedRows
-                        .Select(row => row.ProfilePath)
-                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                    var selectedUsers = availableUsers
-                        .Where(user => selectedPaths.Contains(user.ProfilePath))
-                        .ToList();
-                    var expectedSnapshots = request.SelectedRows
-                        .Where(row => row.ExpectedFileSnapshot is not null)
-                        .ToDictionary(
-                            row => row.ProfilePath,
-                            row => row.ExpectedFileSnapshot!,
-                            StringComparer.OrdinalIgnoreCase);
-
-                    MultiProfileDeleteResult result;
+                    OperationPreviewDetails resultDetails;
                     try
                     {
-                        result = await Task.Run(
-                            () => _viewModel.DeleteBasesFromProfiles(
-                                selectedUsers,
-                                selectedBases,
-                                request.CreateBackup,
-                                expectedSnapshots,
-                                reloadProfiles: false,
-                                cancellationToken),
+                        resultDetails = await ApplyMassProfileDeleteAsync(
+                            request,
+                            selectedBases,
+                            availableUsers,
                             cancellationToken);
                     }
                     finally
@@ -403,31 +394,9 @@ public partial class MainWindow
                     AppendOperationAudit(
                         "Удаление баз",
                         request.SelectedRows,
-                        result.ProfileStatuses.Values.Count(status =>
-                            !status.StartsWith("Ошибка", StringComparison.OrdinalIgnoreCase)),
-                        result.Errors,
+                        resultDetails.Rows,
                         request.CreateBackup);
-
-                    return new OperationPreviewDetails
-                    {
-                        Title = "Результат удаления баз",
-                        Summary =
-                            $"Проверено пользователей: {result.ProfilesChecked}{Environment.NewLine}" +
-                            $"Изменено пользователей: {result.ProfilesChanged}{Environment.NewLine}" +
-                            $"Удалено баз: {result.BasesRemoved}{Environment.NewLine}" +
-                            $"Без изменений: {result.ProfilesUnchanged}{Environment.NewLine}" +
-                            $"Ошибок: {result.Errors}{Environment.NewLine}" +
-                            $"Создано резервных копий: {result.BackupPaths.Count}",
-                        Rows = new ObservableCollection<PreviewDiffRow>(selectedUsers.Select(user =>
-                            new PreviewDiffRow
-                            {
-                                Target = user.Name,
-                                ItemName = $"Выбрано баз: {selectedBases.Count}",
-                                BeforeValue = "Проверено",
-                                AfterValue = "Операция завершена",
-                                Status = result.ProfileStatuses.GetValueOrDefault(user.ProfilePath, "Не обработан")
-                            }))
-                    };
+                    return resultDetails;
                 })
             {
                 Owner = this
@@ -467,5 +436,183 @@ public partial class MainWindow
             errors,
             createBackup));
     }
+
+    private async Task<OperationPreviewDetails> ApplyMassProfileMergeAsync(
+        PreviewApplySelection selection,
+        SyncUpdateOptions options,
+        IReadOnlyCollection<WindowsProfileItem> availableUsers,
+        CancellationToken cancellationToken)
+    {
+        var profiles = availableUsers.ToDictionary(item => item.ProfilePath, StringComparer.OrdinalIgnoreCase);
+        var groups = selection.SelectedRows
+            .Where(row => row.SourceSection is not null && !string.IsNullOrWhiteSpace(row.ProfilePath))
+            .GroupBy(row => row.ProfilePath, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var operations = groups.Select(group =>
+        {
+            profiles.TryGetValue(group.Key, out var profile);
+            var snapshot = group.First().ExpectedFileSnapshot;
+            return new ProfileIbasesMutationRequest(
+                group.Key,
+                ProfileIbasesMutationKind.Merge,
+                group.Select(row => IbaseSectionDomainAdapter.ToCoreSection(row.SourceSection!)).ToList(),
+                UpdateOptions: new InfobaseUpdateOptions(
+                    options.UpdateName,
+                    options.UpdateRef,
+                    options.UpdateConnection,
+                    options.UpdateAdditionalLines),
+                CreateMissingFile: selection.CreateMissingFiles,
+                CreateBackup: selection.CreateBackup,
+                ExpectedContentHash: profile?.IsIbasesStatusVerified == true
+                    ? snapshot?.ContentHash
+                    : null);
+        }).ToList();
+
+        var requiresElevation = groups.Any(group =>
+            !profiles.TryGetValue(group.Key, out var profile) ||
+            !profile.IsIbasesStatusVerified ||
+            profile.RequiresElevationForIbases);
+        var results = await _profileMutationCoordinator.ApplyAsync(
+            operations,
+            requiresElevation,
+            cancellationToken);
+        return BuildMassMutationResult(
+            "Результат добавления и изменения баз",
+            groups,
+            results,
+            result => result.Added,
+            result => result.Updated,
+            "Добавлено баз",
+            "Обновлено баз");
+    }
+
+    private async Task<OperationPreviewDetails> ApplyMassProfileDeleteAsync(
+        PreviewApplySelection selection,
+        IReadOnlyCollection<IbaseSection> selectedBases,
+        IReadOnlyCollection<WindowsProfileItem> availableUsers,
+        CancellationToken cancellationToken)
+    {
+        var profiles = availableUsers.ToDictionary(item => item.ProfilePath, StringComparer.OrdinalIgnoreCase);
+        var groups = selection.SelectedRows
+            .Where(row => !string.IsNullOrWhiteSpace(row.ProfilePath))
+            .GroupBy(row => row.ProfilePath, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var operations = groups.Select(group =>
+        {
+            profiles.TryGetValue(group.Key, out var profile);
+            return new ProfileIbasesMutationRequest(
+                group.Key,
+                ProfileIbasesMutationKind.Delete,
+                selectedBases.Select(IbaseSectionDomainAdapter.ToCoreSection).ToList(),
+                CreateBackup: selection.CreateBackup,
+                ExpectedContentHash: profile?.IsIbasesStatusVerified == true
+                    ? group.First().ExpectedFileSnapshot?.ContentHash
+                    : null);
+        }).ToList();
+
+        var requiresElevation = groups.Any(group =>
+            !profiles.TryGetValue(group.Key, out var profile) ||
+            !profile.IsIbasesStatusVerified ||
+            profile.RequiresElevationForIbases);
+        var results = await _profileMutationCoordinator.ApplyAsync(
+            operations,
+            requiresElevation,
+            cancellationToken);
+        return BuildMassMutationResult(
+            "Результат удаления баз",
+            groups,
+            results,
+            result => result.Removed,
+            _ => 0,
+            "Удалено баз",
+            null);
+    }
+
+    private static OperationPreviewDetails BuildMassMutationResult(
+        string title,
+        IReadOnlyList<IGrouping<string, PreviewDiffRow>> groups,
+        IReadOnlyList<ProfileIbasesMutationOperationResult> operations,
+        Func<ProfileIbasesMutationResult, int> primaryCounter,
+        Func<ProfileIbasesMutationResult, int> secondaryCounter,
+        string primaryLabel,
+        string? secondaryLabel)
+    {
+        var operationByPath = operations.ToDictionary(item => item.ProfilePath, StringComparer.OrdinalIgnoreCase);
+        var rows = new ObservableCollection<PreviewDiffRow>();
+        var changedProfiles = 0;
+        var unchangedProfiles = 0;
+        var primary = 0;
+        var secondary = 0;
+        var backups = 0;
+        var errors = 0;
+
+        foreach (var group in groups)
+        {
+            var operation = operationByPath[group.Key];
+            var source = group.First();
+            if (operation.Error != ProfileIbasesMutationError.None || operation.Result is null)
+            {
+                errors++;
+                rows.Add(new PreviewDiffRow
+                {
+                    Target = source.Target,
+                    ProfilePath = group.Key,
+                    ItemName = $"Выбрано записей: {group.Count()}",
+                    BeforeValue = "Проверено",
+                    AfterValue = "Изменения не применены",
+                    Status = $"Ошибка: {GetProfileMutationErrorText(operation.Error)}",
+                    CanSelect = false
+                });
+                continue;
+            }
+
+            var result = operation.Result;
+            changedProfiles += result.Changed ? 1 : 0;
+            unchangedProfiles += result.Changed ? 0 : 1;
+            primary += primaryCounter(result);
+            secondary += secondaryCounter(result);
+            backups += string.IsNullOrWhiteSpace(result.BackupPath) ? 0 : 1;
+            rows.Add(new PreviewDiffRow
+            {
+                Target = source.Target,
+                ProfilePath = group.Key,
+                ItemName = $"Выбрано записей: {group.Count()}",
+                BeforeValue = "Проверено",
+                AfterValue = "Операция завершена",
+                Status = result.Changed ? "Изменено" : "Без изменений",
+                CanSelect = false
+            });
+        }
+
+        var summaryLines = new List<string>
+        {
+            $"Проверено пользователей: {groups.Count}",
+            $"Изменено пользователей: {changedProfiles}",
+            $"{primaryLabel}: {primary}"
+        };
+        if (secondaryLabel is not null)
+        {
+            summaryLines.Add($"{secondaryLabel}: {secondary}");
+        }
+        summaryLines.Add($"Без изменений: {unchangedProfiles}");
+        summaryLines.Add($"Ошибок: {errors}");
+        summaryLines.Add($"Создано резервных копий: {backups}");
+
+        return new OperationPreviewDetails
+        {
+            Title = title,
+            Summary = string.Join(Environment.NewLine, summaryLines),
+            Rows = rows,
+            IsResultMode = true
+        };
+    }
+
+    private static string GetProfileMutationErrorText(ProfileIbasesMutationError error) => error switch
+    {
+        ProfileIbasesMutationError.AccessDenied => "нет доступа даже после повышения прав",
+        ProfileIbasesMutationError.FileChanged => "файл изменился после предпросмотра",
+        ProfileIbasesMutationError.InvalidRequest => "операция неприменима к текущему файлу",
+        _ => "не удалось изменить файл"
+    };
 
 }

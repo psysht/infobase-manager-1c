@@ -29,7 +29,7 @@ public sealed class ProfileService
 
     public IReadOnlyList<DirectoryInfo> GetAllProfiles()
     {
-        var root = new DirectoryInfo(GetUsersRoot());
+        var root = new DirectoryInfo(GetUsersRootPath());
 
         return root.EnumerateDirectories()
             .Where(directory => !ExcludedProfiles.Contains(directory.Name, StringComparer.OrdinalIgnoreCase))
@@ -38,12 +38,12 @@ public sealed class ProfileService
     }
 
     public string GetIbasesPath(DirectoryInfo profile) =>
-        _pathGuard.GetIbasesPath(GetUsersRoot(), profile.FullName);
+        _pathGuard.GetIbasesPath(GetUsersRootPath(), profile.FullName);
 
     public string GetIbasesPath(string profilePath) =>
-        _pathGuard.GetIbasesPath(GetUsersRoot(), profilePath);
+        _pathGuard.GetIbasesPath(GetUsersRootPath(), profilePath);
 
-    private static string GetUsersRoot()
+    public string GetUsersRootPath()
     {
         var currentProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return Path.GetFullPath(Path.Combine(currentProfile, ".."));

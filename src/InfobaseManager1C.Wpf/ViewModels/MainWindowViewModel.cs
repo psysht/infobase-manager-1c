@@ -28,6 +28,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool _syncUpdateAdditionalLines = true;
     private bool _isCreatingTemplateItem;
     private WindowsProfileItem? _selectedUserProfile;
+    private string? _selectedUserProfileContentHash;
 
     public MainWindowViewModel(
         IbasesParserService parserService,
@@ -69,6 +70,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     public void SetStatus(string message) => StatusText = message;
+
+    public string? SelectedUserProfileContentHash => _selectedUserProfileContentHash;
 
     private static void ReplaceCollection<T>(ObservableCollection<T> target, IEnumerable<T> source)
     {

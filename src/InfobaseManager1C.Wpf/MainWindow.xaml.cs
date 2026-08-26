@@ -26,9 +26,13 @@ public partial class MainWindow : Window
     private readonly IbasesParserService _parserService;
     private readonly ConfigService _configService;
     private readonly OperationAuditLogService _auditLogService;
+    private readonly OneCCacheCleanupCoordinator _cacheCleanupCoordinator;
+    private readonly ProfileIbasesMutationCoordinator _profileMutationCoordinator;
     private ICollectionView? _addView;
     private ICollectionView? _templateView;
     private ICollectionView? _userProfileBasesView;
+    private ICollectionView? _userProfilesView;
+    private int _userProfileReadVersion;
     private readonly ObservableCollection<IbaseSection> _manualSourceSections = [];
     private AddSourceMode _addSourceMode = AddSourceMode.Template;
 
@@ -39,6 +43,8 @@ public partial class MainWindow : Window
         var mutationService = new IbaseMutationService(profileService, _parserService);
         _configService = new ConfigService();
         _auditLogService = new OperationAuditLogService(AppPaths.OperationLogPath);
+        _cacheCleanupCoordinator = new OneCCacheCleanupCoordinator(profileService);
+        _profileMutationCoordinator = new ProfileIbasesMutationCoordinator(profileService);
         _previewMutationService = mutationService;
         _viewModel = new MainWindowViewModel(
             _parserService,

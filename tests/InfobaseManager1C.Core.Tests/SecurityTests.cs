@@ -49,6 +49,20 @@ public sealed class SecurityTests : IDisposable
     }
 
     [Fact]
+    public void GetOneCCacheRoot_BuildsOnlyExpectedRelativePath()
+    {
+        var users = Directory.CreateDirectory(Path.Combine(_directory, "Users"));
+        var profile = Directory.CreateDirectory(Path.Combine(users.FullName, "UserOne"));
+
+        var result = _guard.GetOneCCacheRoot(users.FullName, profile.FullName);
+
+        Assert.Equal(
+            Path.Combine(profile.FullName, "AppData", "Local", "1C", "1cv8"),
+            result,
+            ignoreCase: true);
+    }
+
+    [Fact]
     public void ProfileLabel_IsStableAndDoesNotContainUserName()
     {
         var first = SensitiveDataRedactor.ProfileLabel("Secret.User");

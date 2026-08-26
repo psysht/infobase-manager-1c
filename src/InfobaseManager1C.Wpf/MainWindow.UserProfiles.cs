@@ -1,10 +1,13 @@
+using System.IO;
 using System.Windows;
+using InfobaseManager1C.Core.Domain;
+using InfobaseManager1C.Core.Maintenance;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
-using InfobaseManager1C.Core.Domain;
 using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
+using InfobaseManager1C.Wpf.Services;
 using MessageBox = System.Windows.MessageBox;
 
 namespace InfobaseManager1C.Wpf;
@@ -18,9 +21,11 @@ public partial class MainWindow
         UpdateUserProfileBasesSummary();
     }
 
-    private void UsersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void UsersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        var readVersion = ++_userProfileReadVersion;
         _viewModel.SelectedUserProfile = UsersComboBox.SelectedItem as WindowsProfileItem;
+        var selectedProfile = _viewModel.SelectedUserProfile;
         _userProfileBasesView = CollectionViewSource.GetDefaultView(_viewModel.UserProfileSections);
         if (_userProfileBasesView is not null)
         {
@@ -34,6 +39,50 @@ public partial class MainWindow
         }
 
         RefreshAllViews();
+
+        if (selectedProfile is null || selectedProfile.IsIbasesStatusVerified)
+        {
+            return;
+        }
+
+        try
+        {
+            var operation = (await _profileMutationCoordinator.ReadWithCurrentPermissionsAsync(
+                [selectedProfile.ProfilePath])).Single();
+            if (readVersion != _userProfileReadVersion || !ReferenceEquals(
+                    selectedProfile,
+                    _viewModel.SelectedUserProfile))
+            {
+                return;
+            }
+
+            if (operation.Error == ProfileIbasesMutationError.AccessDenied)
+            {
+                _viewModel.ApplySelectedUserProfileAccessDenied();
+            }
+            else if (operation.Error == ProfileIbasesMutationError.None && operation.Result is not null)
+            {
+                _viewModel.ApplySelectedUserProfileSnapshot(
+                    operation.Result.Exists,
+                    operation.Result.ContentHash,
+                    operation.Result.Sections);
+            }
+            else
+            {
+                _viewModel.SetStatus("Не удалось проверить список баз выбранного пользователя.");
+            }
+
+            InitializeCollectionViews();
+            SetAddSourceMode(_addSourceMode);
+            RefreshAllViews();
+        }
+        catch (Exception ex)
+        {
+            if (readVersion == _userProfileReadVersion)
+            {
+                _viewModel.SetStatus($"Не удалось проверить список баз: {ex.Message}");
+            }
+        }
     }
 
     private void ReloadUsersButton_Click(object sender, RoutedEventArgs e)
@@ -51,7 +100,52 @@ public partial class MainWindow
         }
     }
 
-    private void AddTemplateToSelectedUserButton_Click(object sender, RoutedEventArgs e)
+    private async void ReadUserIbasesWithUacButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var profile = _viewModel.SelectedUserProfile ??
+                          throw new InvalidOperationException("Выберите пользователя Windows.");
+            IsEnabled = false;
+            var operation = (await _profileMutationCoordinator.ReadAsync([profile.ProfilePath])).Single();
+            if (operation.Error != ProfileIbasesMutationError.None || operation.Result is null)
+            {
+                throw new InvalidOperationException(operation.Error switch
+                {
+                    ProfileIbasesMutationError.AccessDenied =>
+                        "Нет доступа к ibases.v8i даже после повышения. ACL не изменялись.",
+                    ProfileIbasesMutationError.InvalidRequest => "Путь профиля не прошёл проверку безопасности.",
+                    _ => "Не удалось прочитать ibases.v8i выбранного пользователя."
+                });
+            }
+
+            _viewModel.ApplySelectedUserProfileSnapshot(
+                operation.Result.Exists,
+                operation.Result.ContentHash,
+                operation.Result.Sections,
+                requiresElevation: true);
+            InitializeCollectionViews();
+            SetAddSourceMode(_addSourceMode);
+            RefreshAllViews();
+            _viewModel.SetStatus(operation.Result.Exists
+                ? $"Список баз пользователя '{profile.Name}' прочитан."
+                : $"У пользователя '{profile.Name}' файл ibases.v8i не найден.");
+        }
+        catch (OperationCanceledException)
+        {
+            MessageBox.Show(this, "Чтение отменено: запрос UAC не подтверждён.", "Чтение ibases.v8i", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Чтение ibases.v8i", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            IsEnabled = true;
+        }
+    }
+
+    private async void AddTemplateToSelectedUserButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -83,12 +177,13 @@ public partial class MainWindow
                 return;
             }
 
-            var result = _viewModel.AddTemplateSectionsToSelectedUserProfile(
-                picker.SelectedSections,
-                confirmation.CreateBackup);
-            InitializeCollectionViews();
-            SetAddSourceMode(_addSourceMode);
-            RefreshAllViews();
+            var result = await ApplyProfileMutationAsync(new ProfileIbasesMutationRequest(
+                _viewModel.SelectedUserProfile.ProfilePath,
+                ProfileIbasesMutationKind.Merge,
+                picker.SelectedSections.Select(IbaseSectionDomainAdapter.ToCoreSection).ToList(),
+                UpdateOptions: new InfobaseUpdateOptions(true, false, true, true),
+                CreateBackup: confirmation.CreateBackup,
+                ExpectedContentHash: _viewModel.SelectedUserProfileContentHash));
 
             var backupMessage = confirmation.CreateBackup
                 ? $"{Environment.NewLine}{Environment.NewLine}Резервная копия:{Environment.NewLine}{result.BackupPath}"
@@ -155,7 +250,68 @@ public partial class MainWindow
 
             var window = new BackupManagerWindow(
                 profile.IbasesPath,
-                $"Резервные копии списка баз пользователя Windows '{profile.Name}'.")
+                $"Резервные копии списка баз пользователя Windows '{profile.Name}'.",
+                async cancellationToken =>
+                {
+                    var operation = await _profileMutationCoordinator.GetBackupsWithCurrentPermissionsAsync(
+                        profile.ProfilePath,
+                        cancellationToken);
+                    if (operation.Error == ProfileIbasesMutationError.AccessDenied)
+                    {
+                        throw new ElevationRequiredException();
+                    }
+                    if (operation.Error != ProfileIbasesMutationError.None || operation.Backups is null)
+                    {
+                        throw new InvalidOperationException(GetBackupOperationError(operation.Error));
+                    }
+
+                    var directory = Path.GetDirectoryName(profile.IbasesPath)!;
+                    return operation.Backups.Select(item => new BackupFileItem
+                    {
+                        FullPath = Path.Combine(directory, item.FileName),
+                        FileName = item.FileName,
+                        ModifiedAt = item.ModifiedAt,
+                        SizeBytes = item.SizeBytes
+                    }).ToList();
+                },
+                async cancellationToken =>
+                {
+                    var operation = await _profileMutationCoordinator.GetBackupsElevatedAsync(
+                        profile.ProfilePath,
+                        cancellationToken);
+                    if (operation.Error != ProfileIbasesMutationError.None || operation.Backups is null)
+                    {
+                        throw new InvalidOperationException(GetBackupOperationError(operation.Error));
+                    }
+
+                    var directory = Path.GetDirectoryName(profile.IbasesPath)!;
+                    return operation.Backups.Select(item => new BackupFileItem
+                    {
+                        FullPath = Path.Combine(directory, item.FileName),
+                        FileName = item.FileName,
+                        ModifiedAt = item.ModifiedAt,
+                        SizeBytes = item.SizeBytes
+                    }).ToList();
+                },
+                async (backup, cancellationToken) =>
+                {
+                    var operation = await _profileMutationCoordinator.RestoreBackupAsync(
+                        profile.ProfilePath,
+                        backup.FileName,
+                        _viewModel.SelectedUserProfileContentHash,
+                        cancellationToken);
+                    if (operation.Error != ProfileIbasesMutationError.None || operation.Result is null)
+                    {
+                        throw new InvalidOperationException(GetBackupOperationError(operation.Error));
+                    }
+
+                    _viewModel.ApplySelectedUserProfileSnapshot(
+                        exists: true,
+                        operation.Result.ContentHash,
+                        operation.Result.Sections,
+                        profile.RequiresElevationForIbases);
+                    return operation.Result.SafetyBackupPath;
+                })
             {
                 Owner = this
             };
@@ -163,7 +319,10 @@ public partial class MainWindow
 
             if (window.HasRestoredBackup)
             {
-                ReloadAfterBackupRestore("Список баз пользователя восстановлен из резервной копии.");
+                InitializeCollectionViews();
+                SetAddSourceMode(_addSourceMode);
+                RefreshAllViews();
+                _viewModel.SetStatus("Список баз пользователя восстановлен из резервной копии.");
             }
         }
         catch (Exception ex)
@@ -172,7 +331,18 @@ public partial class MainWindow
         }
     }
 
-    private void CreateUserIbasesButton_Click(object sender, RoutedEventArgs e)
+    private static string GetBackupOperationError(ProfileIbasesMutationError error) => error switch
+    {
+        ProfileIbasesMutationError.AccessDenied =>
+            "Нет доступа к резервным копиям даже после повышения прав. ACL не изменялись.",
+        ProfileIbasesMutationError.FileChanged =>
+            "Файл ibases.v8i изменился после проверки. Обновите данные и повторите восстановление.",
+        ProfileIbasesMutationError.InvalidRequest =>
+            "Выбранная резервная копия не относится к этому списку баз.",
+        _ => "Операция с резервными копиями завершилась с ошибкой."
+    };
+
+    private async void CreateUserIbasesButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -188,9 +358,14 @@ public partial class MainWindow
                 return;
             }
 
-            var createdPath = _viewModel.CreateSelectedUserIbasesFile();
-            InitializeCollectionViews();
-            RefreshAllViews();
+            var profile = _viewModel.SelectedUserProfile ??
+                          throw new InvalidOperationException("Выберите пользователя Windows.");
+            var result = await ApplyProfileMutationAsync(new ProfileIbasesMutationRequest(
+                profile.ProfilePath,
+                ProfileIbasesMutationKind.CreateEmpty,
+                [],
+                ExpectedContentHash: _viewModel.SelectedUserProfileContentHash));
+            var createdPath = result.FilePath;
             MessageBox.Show(
                 $"Файл создан:{Environment.NewLine}{createdPath}",
                 "Создание ibases.v8i",
@@ -315,7 +490,7 @@ public partial class MainWindow
         _ => section.ConnectValue
     };
 
-    private void DeleteUserProfileBaseButton_Click(object sender, RoutedEventArgs e)
+    private async void DeleteUserProfileBaseButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -339,10 +514,15 @@ public partial class MainWindow
                 return;
             }
 
-            var backupPath = _viewModel.DeleteBasesFromSelectedUserProfile(selected, confirmation.CreateBackup);
-            InitializeCollectionViews();
-            SetAddSourceMode(_addSourceMode);
-            RefreshAllViews();
+            var profile = _viewModel.SelectedUserProfile ??
+                          throw new InvalidOperationException("Выберите пользователя Windows.");
+            var result = await ApplyProfileMutationAsync(new ProfileIbasesMutationRequest(
+                profile.ProfilePath,
+                ProfileIbasesMutationKind.Delete,
+                selected.Select(IbaseSectionDomainAdapter.ToCoreSection).ToList(),
+                CreateBackup: confirmation.CreateBackup,
+                ExpectedContentHash: _viewModel.SelectedUserProfileContentHash));
+            var backupPath = result.BackupPath;
             var backupMessage = confirmation.CreateBackup
                 ? $"{Environment.NewLine}{Environment.NewLine}Резервная копия:{Environment.NewLine}{backupPath}"
                 : $"{Environment.NewLine}{Environment.NewLine}Резервная копия не создавалась.";

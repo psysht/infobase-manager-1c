@@ -1,6 +1,7 @@
 <Application x:Class="InfobaseManager1C.Wpf.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:InfobaseManager1C.Wpf.Services">
   <Application.Resources>
     <Style TargetType="Button">
       <Setter Property="Height" Value="34" />
@@ -40,6 +41,12 @@
       <Setter Property="RowHeaderWidth" Value="0" />
       <Setter Property="CanUserAddRows" Value="False" />
       <Setter Property="CanUserDeleteRows" Value="False" />
+      <Setter Property="CanUserSortColumns" Value="True" />
+      <Setter Property="EnableRowVirtualization" Value="True" />
+      <Setter Property="EnableColumnVirtualization" Value="True" />
+      <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
       <Setter Property="GridLinesVisibility" Value="Horizontal" />
       <Setter Property="HeadersVisibility" Value="Column" />
       <Setter Property="AlternationCount" Value="2" />
@@ -52,6 +59,82 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Padding" Value="8,6" />
       <Setter Property="BorderBrush" Value="#D0D5DD" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="ToolTip" Value="Нажмите заголовок для сортировки или значок фильтра справа" />
+      <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridColumnHeader_PreviewMouseLeftButtonDown" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="DataGridColumnHeader">
+            <Border x:Name="HeaderBorder"
+                    Padding="{TemplateBinding Padding}"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="0,0,1,1">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ContentPresenter VerticalAlignment="Center"
+                                  RecognizesAccessKey="True" />
+                <TextBlock Grid.Column="1"
+                           x:Name="SortGlyph"
+                           Margin="6,0,2,0"
+                           VerticalAlignment="Center"
+                           FontWeight="Normal"
+                           Foreground="#667085"
+                           Text="↕" />
+                <Border Grid.Column="2"
+                        x:Name="FilterButton"
+                        Margin="2,-3,-4,-3"
+                        Padding="5,3"
+                        Background="Transparent"
+                        CornerRadius="3"
+                        Tag="ColumnFilterButton"
+                        ToolTip="Фильтр этого столбца">
+                  <TextBlock x:Name="FilterGlyph"
+                             VerticalAlignment="Center"
+                             FontSize="12"
+                             FontWeight="Normal"
+                             Foreground="#667085"
+                             Text="▼" />
+                </Border>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="SortDirection" Value="Ascending">
+                <Setter TargetName="SortGlyph" Property="Text" Value="↑" />
+                <Setter TargetName="SortGlyph" Property="Foreground" Value="#1D4ED8" />
+                <Setter TargetName="SortGlyph" Property="FontWeight" Value="Bold" />
+              </Trigger>
+              <Trigger Property="SortDirection" Value="Descending">
+                <Setter TargetName="SortGlyph" Property="Text" Value="↓" />
+                <Setter TargetName="SortGlyph" Property="Foreground" Value="#1D4ED8" />
+                <Setter TargetName="SortGlyph" Property="FontWeight" Value="Bold" />
+              </Trigger>
+              <Trigger Property="services:DataGridColumnFilterService.IsFilterActive" Value="True">
+                <Setter TargetName="FilterButton" Property="Background" Value="#DBEAFE" />
+                <Setter TargetName="FilterGlyph" Property="Foreground" Value="#1D4ED8" />
+                <Setter TargetName="FilterGlyph" Property="FontWeight" Value="Bold" />
+              </Trigger>
+              <Trigger Property="CanUserSort" Value="False">
+                <Setter TargetName="SortGlyph" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="FilterButton" Property="Visibility" Value="Collapsed" />
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="HeaderBorder" Property="Background" Value="#DCE8F8" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="#DCE8F8" />
+          <Setter Property="Foreground" Value="#1D4ED8" />
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style x:Key="PanelBorderStyle" TargetType="Border">
       <Setter Property="Background" Value="White" />
@@ -81,6 +164,13 @@
     <Style x:Key="InfoBorderStyle" TargetType="Border">
       <Setter Property="Background" Value="#EEF6FF" />
       <Setter Property="BorderBrush" Value="#BFDBFE" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,8" />
+    </Style>
+    <Style x:Key="UacWarningBorderStyle" TargetType="Border">
+      <Setter Property="Background" Value="#FFF7E6" />
+      <Setter Property="BorderBrush" Value="#F7B955" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="10,8" />

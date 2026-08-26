@@ -19,12 +19,17 @@ public sealed partial class MainWindowViewModel
             .Select(profile =>
             {
                 var ibasesPath = _profileService.GetIbasesPath(profile);
+                var hasFile = File.Exists(ibasesPath);
                 return new WindowsProfileItem
                 {
                     Name = profile.Name,
                     ProfilePath = profile.FullName,
                     IbasesPath = ibasesPath,
-                    HasIbasesFile = File.Exists(ibasesPath)
+                    HasIbasesFile = hasFile,
+                    IsIbasesStatusVerified = string.Equals(
+                        profile.FullName,
+                        currentProfilePath,
+                        StringComparison.OrdinalIgnoreCase)
                 };
             })
             .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -318,21 +323,66 @@ public sealed partial class MainWindowViewModel
         return _parserService.CaptureSnapshot(path);
     }
 
+    public void ApplySelectedUserProfileSnapshot(
+        bool exists,
+        string contentHash,
+        IReadOnlyList<InfobaseSectionData> sections,
+        bool requiresElevation = false)
+    {
+        if (SelectedUserProfile is null)
+        {
+            throw new InvalidOperationException("Пользователь Windows не выбран.");
+        }
+
+        SelectedUserProfile.HasIbasesFile = exists;
+        SelectedUserProfile.IsIbasesStatusVerified = true;
+        SelectedUserProfile.RequiresElevationForIbases = requiresElevation;
+        _selectedUserProfileContentHash = exists ? contentHash : string.Empty;
+        ReplaceCollection(
+            UserProfileSections,
+            sections.Select(IbaseSectionDomainAdapter.FromCoreSection));
+        RaisePropertyChanged(nameof(SelectedUserProfileFileStatus));
+    }
+
+    public void ApplySelectedUserProfileAccessDenied()
+    {
+        if (SelectedUserProfile is null)
+        {
+            return;
+        }
+
+        SelectedUserProfile.IsIbasesStatusVerified = false;
+        SelectedUserProfile.RequiresElevationForIbases = true;
+        _selectedUserProfileContentHash = null;
+        ReplaceCollection(UserProfileSections, Array.Empty<IbaseSection>());
+        RaisePropertyChanged(nameof(SelectedUserProfileFileStatus));
+    }
+
     private void LoadSelectedUserProfileSections()
     {
         if (SelectedUserProfile is null)
         {
+            _selectedUserProfileContentHash = null;
+            ReplaceCollection(UserProfileSections, Array.Empty<IbaseSection>());
+            return;
+        }
+
+        if (!SelectedUserProfile.IsIbasesStatusVerified)
+        {
+            _selectedUserProfileContentHash = null;
             ReplaceCollection(UserProfileSections, Array.Empty<IbaseSection>());
             return;
         }
 
         if (!SelectedUserProfile.HasIbasesFile || !File.Exists(SelectedUserProfile.IbasesPath))
         {
+            _selectedUserProfileContentHash = string.Empty;
             ReplaceCollection(UserProfileSections, Array.Empty<IbaseSection>());
             return;
         }
 
         ReplaceCollection(UserProfileSections, _parserService.ParseAllSections(SelectedUserProfile.IbasesPath));
+        _selectedUserProfileContentHash = _parserService.GetLastSnapshot(SelectedUserProfile.IbasesPath).ContentHash;
     }
 
     private static string FindLatestBackup(string path)

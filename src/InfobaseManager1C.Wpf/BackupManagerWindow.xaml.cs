@@ -13,24 +13,41 @@ public partial class BackupManagerWindow : Window
     private readonly string _targetPath;
     private readonly BackupManagerService _backupService = new();
     private readonly ObservableCollection<BackupFileItem> _backups = [];
+    private readonly Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>> _loadBackups;
+    private readonly Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>>? _loadBackupsElevated;
+    private readonly Func<BackupFileItem, CancellationToken, Task<string>> _restoreBackup;
+    private bool _requiresElevation;
 
-    public BackupManagerWindow(string targetPath, string contextLabel)
+    public BackupManagerWindow(
+        string targetPath,
+        string contextLabel,
+        Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>>? loadBackups = null,
+        Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>>? loadBackupsElevated = null,
+        Func<BackupFileItem, CancellationToken, Task<string>>? restoreBackup = null)
     {
         InitializeComponent();
         _targetPath = targetPath;
+        _loadBackups = loadBackups ?? (_ => Task.FromResult(_backupService.GetBackups(_targetPath)));
+        _loadBackupsElevated = loadBackupsElevated;
+        _restoreBackup = restoreBackup ?? ((backup, _) =>
+            Task.FromResult(_backupService.RestoreBackup(_targetPath, backup.FullPath)));
         ContextTextBlock.Text = contextLabel;
         TargetPathTextBlock.Text = targetPath;
         BackupsGrid.ItemsSource = _backups;
-        RefreshBackups();
+        Loaded += async (_, _) => await RefreshBackupsAsync();
     }
 
     public bool HasRestoredBackup { get; private set; }
 
-    private void RefreshButton_Click(object sender, RoutedEventArgs e) => RefreshBackups();
+    private async void RefreshButton_Click(object sender, RoutedEventArgs e) =>
+        await RefreshBackupsAsync();
+
+    private async void RefreshWithUacButton_Click(object sender, RoutedEventArgs e) =>
+        await RefreshBackupsAsync(useElevation: true);
 
     private void BackupsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateSelectionState();
 
-    private void RestoreButton_Click(object sender, RoutedEventArgs e)
+    private async void RestoreButton_Click(object sender, RoutedEventArgs e)
     {
         if (BackupsGrid.SelectedItems.Count != 1 || BackupsGrid.SelectedItem is not BackupFileItem selected)
         {
@@ -50,9 +67,10 @@ public partial class BackupManagerWindow : Window
 
         try
         {
-            var safetyBackup = _backupService.RestoreBackup(_targetPath, selected.FullPath);
+            RestoreButton.IsEnabled = false;
+            var safetyBackup = await _restoreBackup(selected, CancellationToken.None);
             HasRestoredBackup = true;
-            RefreshBackups();
+            await RefreshBackupsAsync();
             StatusTextBlock.Text = string.IsNullOrWhiteSpace(safetyBackup)
                 ? $"Файл восстановлен из копии {selected.FileName}."
                 : $"Файл восстановлен. Предыдущее состояние сохранено: {Path.GetFileName(safetyBackup)}.";
@@ -61,9 +79,13 @@ public partial class BackupManagerWindow : Window
         {
             MessageBox.Show(ex.Message, "Ошибка восстановления", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+        finally
+        {
+            UpdateSelectionState();
+        }
     }
 
-    private void DeleteButton_Click(object sender, RoutedEventArgs e)
+    private async void DeleteButton_Click(object sender, RoutedEventArgs e)
     {
         var selected = BackupsGrid.SelectedItems.Cast<BackupFileItem>().ToList();
         if (selected.Count == 0)
@@ -85,7 +107,7 @@ public partial class BackupManagerWindow : Window
         try
         {
             _backupService.DeleteBackups(_targetPath, selected.Select(item => item.FullPath));
-            RefreshBackups();
+            await RefreshBackupsAsync();
             StatusTextBlock.Text = $"Удалено резервных копий: {selected.Count}.";
         }
         catch (Exception ex)
@@ -108,12 +130,18 @@ public partial class BackupManagerWindow : Window
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
-    private void RefreshBackups()
+    private async Task RefreshBackupsAsync(bool useElevation = false)
     {
         try
         {
+            RefreshButton.IsEnabled = false;
+            RestoreButton.IsEnabled = false;
+            DeleteButton.IsEnabled = false;
             _backups.Clear();
-            foreach (var backup in _backupService.GetBackups(_targetPath))
+            var loader = useElevation && _loadBackupsElevated is not null
+                ? _loadBackupsElevated
+                : _loadBackups;
+            foreach (var backup in await loader(CancellationToken.None))
             {
                 _backups.Add(backup);
             }
@@ -122,11 +150,41 @@ public partial class BackupManagerWindow : Window
             StatusTextBlock.Text = _backups.Count == 0
                 ? "Резервные копии не найдены."
                 : $"Найдено резервных копий: {_backups.Count}.";
+            SetElevationRequired(false);
             UpdateSelectionState();
+        }
+        catch (ElevationRequiredException)
+        {
+            SetElevationRequired(true);
+            StatusTextBlock.Foreground = System.Windows.Media.Brushes.DarkOrange;
+            StatusTextBlock.Text = "Нет доступа — требуется UAC.";
+        }
+        catch (OperationCanceledException)
+        {
+            StatusTextBlock.Text = "Обновление отменено: запрос UAC не подтверждён.";
         }
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Чтение резервных копий", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            RefreshButton.IsEnabled = true;
+            UpdateSelectionState();
+        }
+    }
+
+    private void SetElevationRequired(bool required)
+    {
+        _requiresElevation = required && _loadBackupsElevated is not null && !ProcessElevationService.IsElevated();
+        BackupUacBanner.Visibility = _requiresElevation ? Visibility.Visible : Visibility.Collapsed;
+        RefreshWithUacButton.Visibility = _requiresElevation ? Visibility.Visible : Visibility.Collapsed;
+        RefreshButton.Width = 150;
+        RefreshButton.Content = "Обновить";
+        RefreshButton.ToolTip = "Перечитать список резервных копий с текущими правами";
+        if (!_requiresElevation)
+        {
+            StatusTextBlock.Foreground = System.Windows.Media.Brushes.SeaGreen;
         }
     }
 

@@ -1,12 +1,14 @@
 using System.Windows;
+using InfobaseManager1C.Core.Maintenance;
 using InfobaseManager1C.Wpf.Models;
+using InfobaseManager1C.Wpf.Services;
 using MessageBox = System.Windows.MessageBox;
 
 namespace InfobaseManager1C.Wpf;
 
 public partial class MainWindow
 {
-    private void OpenUserProfileEditor(IbaseSection? sourceSection)
+    private async void OpenUserProfileEditor(IbaseSection? sourceSection)
     {
         try
         {
@@ -37,10 +39,16 @@ public partial class MainWindow
                 return;
             }
 
-            var backupPath = _viewModel.SaveUserProfileSection(sourceSection, editor.ResultSection, confirmation.CreateBackup);
-            InitializeCollectionViews();
-            SetAddSourceMode(_addSourceMode);
-            RefreshAllViews();
+            var profile = _viewModel.SelectedUserProfile ??
+                          throw new InvalidOperationException("Выберите пользователя Windows.");
+            var result = await ApplyProfileMutationAsync(new ProfileIbasesMutationRequest(
+                profile.ProfilePath,
+                ProfileIbasesMutationKind.Upsert,
+                [IbaseSectionDomainAdapter.ToCoreSection(editor.ResultSection)],
+                sourceSection is null ? null : [IbaseSectionDomainAdapter.ToCoreSection(sourceSection)],
+                CreateBackup: confirmation.CreateBackup,
+                ExpectedContentHash: _viewModel.SelectedUserProfileContentHash));
+            var backupPath = result.BackupPath;
             var backupMessage = confirmation.CreateBackup
                 ? $"{Environment.NewLine}{Environment.NewLine}Резервная копия:{Environment.NewLine}{backupPath}"
                 : $"{Environment.NewLine}{Environment.NewLine}Резервная копия не создавалась.";

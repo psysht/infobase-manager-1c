@@ -9,13 +9,38 @@ public sealed partial class IbaseMutationService
     private OperationPreviewDetails PreviewAddBasesDetails(
         List<IbaseSection> sections,
         SyncUpdateOptions options,
-        IEnumerable<DirectoryInfo> profiles)
+        IEnumerable<WindowsProfileItem> profiles)
     {
         var rows = new List<PreviewDiffRow>();
 
         foreach (var profile in profiles)
         {
-            var filePath = _profileService.GetIbasesPath(profile);
+            var filePath = profile.IbasesPath;
+
+            if (!profile.IsIbasesStatusVerified || profile.RequiresElevationForIbases)
+            {
+                foreach (var section in sections)
+                {
+                    rows.Add(new PreviewDiffRow
+                    {
+                        Target = profile.Name,
+                        ProfilePath = profile.ProfilePath,
+                        ItemName = section.Name,
+                        BeforeValue = profile.IsIbasesStatusVerified
+                            ? "Список проверен через UAC"
+                            : "Статус файла не проверен",
+                        AfterValue = section.ConnectValue,
+                        Status = profile.IsIbasesStatusVerified
+                            ? "Будет выполнена через UAC"
+                            : "Доступ будет проверен при выполнении",
+                        CanSelect = true,
+                        IsSelected = true,
+                        SourceSection = IbaseSectionDomainAdapter.Clone(section)
+                    });
+                }
+
+                continue;
+            }
 
             if (!File.Exists(filePath))
             {
@@ -25,7 +50,7 @@ public sealed partial class IbaseMutationService
                     rows.Add(new PreviewDiffRow
                     {
                         Target = profile.Name,
-                        ProfilePath = profile.FullName,
+                        ProfilePath = profile.ProfilePath,
                         ItemName = section.Name,
                         BeforeValue = "Нет файла",
                         AfterValue = section.ConnectValue,
@@ -58,7 +83,7 @@ public sealed partial class IbaseMutationService
                     rows.Add(new PreviewDiffRow
                     {
                         Target = profile.Name,
-                        ProfilePath = profile.FullName,
+                        ProfilePath = profile.ProfilePath,
                         ItemName = section.Name,
                         BeforeValue = similarMatch is not null
                             ? similarMatch.ConnectValue
@@ -83,7 +108,7 @@ public sealed partial class IbaseMutationService
                     rows.Add(new PreviewDiffRow
                     {
                         Target = profile.Name,
-                        ProfilePath = profile.FullName,
+                        ProfilePath = profile.ProfilePath,
                         ItemName = section.Name,
                         BeforeValue = "-",
                         AfterValue = section.ConnectValue,

@@ -1,7 +1,11 @@
 using System.IO;
 using System.Text;
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using InfobaseManager1C.Core.Security;
+using InfobaseManager1C.Wpf.Services;
 using MessageBox = System.Windows.MessageBox;
 
 namespace InfobaseManager1C.Wpf;
@@ -13,7 +17,15 @@ public partial class App : System.Windows.Application
 
     public App()
     {
-        PrepareCrashLogSession();
+        if (!Environment.GetCommandLineArgs().Contains(
+                OneCCacheCleanupCoordinator.ElevatedArgument,
+                StringComparer.OrdinalIgnoreCase) &&
+            !Environment.GetCommandLineArgs().Contains(
+                ProfileIbasesMutationCoordinator.ElevatedArgument,
+                StringComparer.OrdinalIgnoreCase))
+        {
+            PrepareCrashLogSession();
+        }
 
         DispatcherUnhandledException += (_, args) =>
         {
@@ -40,6 +52,18 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        if (OneCCacheCleanupCoordinator.TryRunElevatedCommand(e.Args, out var cacheCleanupExitCode))
+        {
+            Shutdown(cacheCleanupExitCode);
+            return;
+        }
+
+        if (ProfileIbasesMutationCoordinator.TryRunElevatedCommand(e.Args, out var mutationExitCode))
+        {
+            Shutdown(mutationExitCode);
+            return;
+        }
+
         var smokeTest = e.Args.Contains(SmokeTestArgument, StringComparer.OrdinalIgnoreCase);
         var mainWindow = new MainWindow();
         MainWindow = mainWindow;
@@ -50,6 +74,33 @@ public partial class App : System.Windows.Application
         }
 
         mainWindow.Show();
+    }
+
+    private void DataGridColumnHeader_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not DataGridColumnHeader header ||
+            FindVisualParent<FrameworkElement>(e.OriginalSource as DependencyObject, "ColumnFilterButton") is null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        DataGridColumnFilterService.ShowFilter(header);
+    }
+
+    private static T? FindVisualParent<T>(DependencyObject? child, object tag) where T : FrameworkElement
+    {
+        while (child is not null)
+        {
+            if (child is T match && Equals(match.Tag, tag))
+            {
+                return match;
+            }
+
+            child = VisualTreeHelper.GetParent(child);
+        }
+
+        return null;
     }
 
     private void CompleteSmokeTest(Window mainWindow)

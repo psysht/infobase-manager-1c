@@ -107,8 +107,8 @@
                 Width="180"
                 Margin="8,0,8,0"
                 Click="SelectAvailableButton_Click"
-                ToolTip="Отметить все доступные операции для пользователей, у которых найден файл ibases.v8i"
-                 Content="Выбрать всех с файлом" />
+                ToolTip="Отметить все доступные строки предпросмотра"
+                 Content="Выбрать доступные" />
         <Border Grid.Column="2"
                 Margin="4,0,12,0"
                 Style="{StaticResource SafetyOptionBorderStyle}"
@@ -145,6 +145,10 @@
           <Setter Property="Background" Value="White" />
           <Setter Property="Foreground" Value="#101828" />
           <Style.Triggers>
+            <DataTrigger Binding="{Binding StatusKind}" Value="Uac">
+              <Setter Property="Background" Value="#FFF7E6" />
+              <Setter Property="Foreground" Value="#9A6700" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding StatusKind}" Value="Change">
               <Setter Property="Background" Value="#EFF6FF" />
               <Setter Property="Foreground" Value="#1D4ED8" />
@@ -162,6 +166,7 @@
       </DataGrid.RowStyle>
       <DataGrid.Columns>
         <DataGridTemplateColumn x:Name="SelectionColumn"
+                                CanUserSort="False"
                                 Width="42"
                                 Header="✓">
           <DataGridTemplateColumn.CellTemplate>
