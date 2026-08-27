@@ -65,7 +65,7 @@ public partial class MainWindow
         if (ReadUserIbasesWithUacButton is not null)
         {
             var showElevationWarning = _viewModel.SelectedUserProfile is
-                { RequiresElevationForIbases: true, IsIbasesStatusVerified: false }
+            { RequiresElevationForIbases: true, IsIbasesStatusVerified: false }
                 && !ProcessElevationService.IsElevated();
             ReadUserIbasesWithUacButton.Visibility = showElevationWarning ? Visibility.Visible : Visibility.Collapsed;
             if (UserBasesUacBanner is not null)
@@ -76,7 +76,7 @@ public partial class MainWindow
         if (CreateUserIbasesButton is not null)
         {
             CreateUserIbasesButton.Visibility = _viewModel.SelectedUserProfile is
-                { HasIbasesFile: false, IsIbasesStatusVerified: true }
+            { HasIbasesFile: false, IsIbasesStatusVerified: true }
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }
