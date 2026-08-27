@@ -151,7 +151,7 @@ public partial class MainWindow
             : state.Preview is { CacheDirectories: > 0 }
                 ? "Кэш пуст"
             : requiresElevation
-                ? "Нет доступа — требуется UAC"
+                ? "Нет доступа — требуются права администратора"
                 : state.RequiresElevation
                     ? "Недоступен с повышенными правами"
                     : state.Error is not null
@@ -282,11 +282,18 @@ public partial class MainWindow
     private async Task RefreshSelectedCacheAsync(bool useElevation)
     {
         var selections = BuildCacheSelections();
+        if (useElevation)
+        {
+            selections = selections.Where(selection => selection.RequiresElevation).ToList();
+        }
+
         if (selections.Count == 0)
         {
             MessageBox.Show(
                 this,
-                "Отметьте хотя бы одну папку кэша.",
+                useElevation
+                    ? "Среди отмеченных папок нет папок, требующих прав администратора."
+                    : "Отметьте хотя бы одну папку кэша.",
                 "Обновление размеров кэша",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -303,13 +310,15 @@ public partial class MainWindow
             ApplyCacheInspections(results, usedUac);
             var errors = results.Count(result => result.Error != OneCCacheCleanupError.None);
             _viewModel.SetStatus(
-                $"Размеры выбранного кэша обновлены: папок кэша {results.Count}, ошибок {errors}.");
+                useElevation
+                    ? $"С правами администратора проверено папок кэша: {results.Count}, ошибок: {errors}."
+                    : $"Размеры выбранного кэша обновлены: папок кэша {results.Count}, ошибок: {errors}.");
         }
         catch (OperationCanceledException)
         {
             MessageBox.Show(
                 this,
-                "Обновление отменено: запрос повышения прав не подтверждён.",
+                "Обновление отменено: запрос прав администратора не подтверждён.",
                 "Обновление размеров кэша",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -389,22 +398,22 @@ public partial class MainWindow
         {
             if (result.Files == 0 && result.CacheDirectories > 0)
             {
-                return usedUac ? "Проверен через UAC — кэш пуст" : "Кэш пуст";
+                return usedUac ? "Проверено с правами администратора — кэш пуст" : "Кэш пуст";
             }
 
             if (result.Files == 0)
             {
-                return usedUac ? "Проверен через UAC — каталог не найден" : "Каталог не найден";
+                return usedUac ? "Проверено с правами администратора — каталог не найден" : "Каталог не найден";
             }
 
-            return usedUac ? "Проверен через UAC" : "Доступен с текущими правами";
+            return usedUac ? "Проверено с правами администратора" : "Доступен с текущими правами";
         }
 
         return result.Error switch
         {
-            OneCCacheCleanupError.AccessDenied when usedUac => "Недоступен даже после UAC",
+            OneCCacheCleanupError.AccessDenied when usedUac => "Нет доступа даже с правами администратора",
             OneCCacheCleanupError.AccessDenied when isElevated => "Недоступен с повышенными правами",
-            OneCCacheCleanupError.AccessDenied => "Нет доступа — требуется UAC",
+            OneCCacheCleanupError.AccessDenied => "Нет доступа — требуются права администратора",
             OneCCacheCleanupError.InUse => "Кэш занят или недоступен",
             OneCCacheCleanupError.UnsafePath => "Обнаружен небезопасный путь",
             _ => "Ошибка проверки"
@@ -414,8 +423,8 @@ public partial class MainWindow
     private static void UpdateOverallCacheStatus(CacheCleanupProfileRow row)
     {
         var statuses = new[] { row.RoamingAccessStatus, row.LocalAccessStatus };
-        row.Status = statuses.Any(status => status.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase))
-            ? "Требуется UAC"
+        row.Status = statuses.Any(status => status.Contains("требуются права администратора", StringComparison.OrdinalIgnoreCase))
+            ? "Требуются права администратора"
             : statuses.Any(status =>
                 status.Contains("Недоступен", StringComparison.OrdinalIgnoreCase) ||
                 status.Contains("Ошибка", StringComparison.OrdinalIgnoreCase) ||
@@ -438,13 +447,13 @@ public partial class MainWindow
             (row.IsRoamingSelected ? row.RoamingBytes : 0) +
             (row.IsLocalSelected ? row.LocalBytes : 0));
         var unknownSizes = _cacheCleanupRows.Any(row =>
-            (row.IsRoamingSelected && row.RoamingAccessStatus.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase)) ||
-            (row.IsLocalSelected && row.LocalAccessStatus.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase)));
+            (row.IsRoamingSelected && row.RoamingAccessStatus.Contains("требуются права администратора", StringComparison.OrdinalIgnoreCase)) ||
+            (row.IsLocalSelected && row.LocalAccessStatus.Contains("требуются права администратора", StringComparison.OrdinalIgnoreCase)));
         var sizeText = unknownSizes
-            ? $"Известный объём: {FormatByteSize(knownBytes)}; часть будет определена после UAC."
+            ? $"Известный объём: {FormatByteSize(knownBytes)}; часть будет определена с правами администратора."
             : $"Общий объём: {FormatByteSize(knownBytes)}.";
         var confirmation =
-            $"Пользователей: {selectedUsers}. Видов кэша: {selections.Count}.{Environment.NewLine}" +
+            $"Пользователей: {selectedUsers}. Папок кэша: {selections.Count}.{Environment.NewLine}" +
             $"{sizeText}{Environment.NewLine}{Environment.NewLine}" +
             "Закройте все приложения 1С. Продолжить очистку?";
         if (MessageBox.Show(this, confirmation, "Подтверждение очистки кэша 1С", MessageBoxButton.YesNo, MessageBoxImage.Warning) !=
@@ -495,8 +504,8 @@ public partial class MainWindow
     }
 
     private static bool RequiresElevationForCacheOperation(string accessStatus) =>
-        accessStatus.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase) ||
-        accessStatus.Contains("через UAC", StringComparison.OrdinalIgnoreCase);
+        accessStatus.Contains("права администратора", StringComparison.OrdinalIgnoreCase) ||
+        accessStatus.Contains("правами администратора", StringComparison.OrdinalIgnoreCase);
 
     private void ApplyCacheCleanupResults(IReadOnlyList<OneCCacheProfileResult> results)
     {
@@ -522,13 +531,13 @@ public partial class MainWindow
                 var scopeSummary = result.Error == OneCCacheCleanupError.None
                     ? $"Очищено · {FormatByteSize(result.FreedBytes)}"
                     : accessDeniedWithCurrentRights
-                        ? "Размер известен, но для удаления требуется UAC"
+                        ? "Размер известен, но для удаления требуются права администратора"
                     : GetCacheCleanupErrorText(result.Error);
                 if (result.Scope == OneCCacheScope.Roaming)
                 {
                     row.RoamingAccessStatus = result.Error == OneCCacheCleanupError.None
                         ? "Очищено"
-                        : accessDeniedWithCurrentRights ? "Нет доступа — требуется UAC" : "Ошибка очистки";
+                        : accessDeniedWithCurrentRights ? "Нет доступа — требуются права администратора" : "Ошибка очистки";
                     row.RoamingSummary = scopeSummary;
                     row.CanSelectRoaming = accessDeniedWithCurrentRights;
                     row.IsRoamingSelected = accessDeniedWithCurrentRights;
@@ -537,17 +546,17 @@ public partial class MainWindow
                 {
                     row.LocalAccessStatus = result.Error == OneCCacheCleanupError.None
                         ? "Очищено"
-                        : accessDeniedWithCurrentRights ? "Нет доступа — требуется UAC" : "Ошибка очистки";
+                        : accessDeniedWithCurrentRights ? "Нет доступа — требуются права администратора" : "Ошибка очистки";
                     row.LocalSummary = scopeSummary;
                     row.CanSelectLocal = accessDeniedWithCurrentRights;
                     row.IsLocalSelected = accessDeniedWithCurrentRights;
                 }
             }
 
-            var stillRequiresUac = row.RoamingAccessStatus.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase) ||
-                                   row.LocalAccessStatus.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase);
+            var stillRequiresUac = row.RoamingAccessStatus.Contains("требуются права администратора", StringComparison.OrdinalIgnoreCase) ||
+                                   row.LocalAccessStatus.Contains("требуются права администратора", StringComparison.OrdinalIgnoreCase);
             row.Status = stillRequiresUac
-                ? "Требуется UAC"
+                ? "Требуются права администратора"
                 : rowResults.Any(result => result.Error != OneCCacheCleanupError.None)
                     ? "Очистка завершена с ошибками"
                     : "Очистка завершена";
@@ -569,7 +578,26 @@ public partial class MainWindow
             results.Count,
             results.Count - errors,
             errors,
-            CreateBackup: false));
+            CreateBackup: false,
+            results.Select(result =>
+            {
+                var profileName = _cacheCleanupRows.FirstOrDefault(row => string.Equals(
+                    row.ProfilePath,
+                    result.ProfilePath,
+                    StringComparison.OrdinalIgnoreCase))?.Name ?? result.ProfilePath;
+                var scopeName = result.Scope == OneCCacheScope.Roaming
+                    ? "Пользовательский кэш (Roaming)"
+                    : "Технический кэш (Local)";
+                var outcome = result.Error == OneCCacheCleanupError.None
+                    ? $"Удалено файлов: {result.DeletedFiles}; освобождено: {FormatByteSize(result.FreedBytes)}"
+                    : GetCacheCleanupErrorText(result.Error);
+                return new OperationAuditDetail(
+                    profileName,
+                    scopeName,
+                    "Выбрано для очистки",
+                    outcome,
+                    result.Error == OneCCacheCleanupError.None ? "Успешно" : "Ошибка");
+            }).ToList()));
         var resultSummary =
             $"Пользователей: {users}. Операций: {results.Count}. Удалено файлов: {deletedFiles}. " +
             $"Освобождено: {FormatByteSize(freedBytes)}. Ошибок: {errors}.";
@@ -597,8 +625,8 @@ public partial class MainWindow
         if (RefreshSelectedCacheWithUacButton is not null)
         {
             var requiresElevation = !ProcessElevationService.IsElevated() && selectedRows.Any(row =>
-                row.IsRoamingSelected && row.RoamingAccessStatus.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase) ||
-                row.IsLocalSelected && row.LocalAccessStatus.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase));
+                row.IsRoamingSelected && row.RoamingAccessStatus.Contains("требуются права администратора", StringComparison.OrdinalIgnoreCase) ||
+                row.IsLocalSelected && row.LocalAccessStatus.Contains("требуются права администратора", StringComparison.OrdinalIgnoreCase));
             RefreshSelectedCacheWithUacButton.Visibility = requiresElevation
                 ? Visibility.Visible
                 : Visibility.Collapsed;

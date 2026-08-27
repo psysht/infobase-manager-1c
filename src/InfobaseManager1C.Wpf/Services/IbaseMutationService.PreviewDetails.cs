@@ -27,11 +27,11 @@ public sealed partial class IbaseMutationService
                         ProfilePath = profile.ProfilePath,
                         ItemName = section.Name,
                         BeforeValue = profile.IsIbasesStatusVerified
-                            ? "Список проверен через UAC"
+                            ? "Список проверен с правами администратора"
                             : "Статус файла не проверен",
                         AfterValue = section.ConnectValue,
                         Status = profile.IsIbasesStatusVerified
-                            ? "Будет выполнена через UAC"
+                            ? "Будет выполнена с правами администратора"
                             : "Доступ будет проверен при выполнении",
                         CanSelect = true,
                         IsSelected = true,

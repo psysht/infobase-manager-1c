@@ -98,7 +98,7 @@ public sealed class CacheCleanupProfileRow : ObservableObject
     public MediaBrush StatusBrush => GetStatusBrush(Status);
 
     private static MediaSolidColorBrush GetStatusBrush(string status) =>
-        status.Contains("требуется UAC", StringComparison.OrdinalIgnoreCase)
+        status.Contains("требуются права администратора", StringComparison.OrdinalIgnoreCase)
             ? MediaBrushes.DarkOrange
             : status.Contains("ошиб", StringComparison.OrdinalIgnoreCase) ||
               status.Contains("недоступ", StringComparison.OrdinalIgnoreCase)

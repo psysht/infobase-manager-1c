@@ -55,9 +55,13 @@
       </Grid>
     </Border>
 
-    <Border Grid.Row="2"
+    <Border Grid.Row="3"
             x:Name="BackupUacBanner"
-            Margin="0,0,0,10"
+            Panel.ZIndex="5"
+            Width="620"
+            Margin="12"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
             Visibility="Collapsed"
             Style="{StaticResource UacWarningBorderStyle}">
       <Grid>
@@ -88,9 +92,9 @@
               SelectionChanged="BackupsGrid_SelectionChanged"
               ToolTip="Выберите одну копию для восстановления или несколько копий для удаления">
       <DataGrid.Columns>
-        <DataGridTextColumn Width="220" Binding="{Binding ModifiedAtLabel}" SortMemberPath="ModifiedAt" Header="Дата и время" />
-        <DataGridTextColumn Width="120" Binding="{Binding SizeLabel}" SortMemberPath="SizeBytes" Header="Размер" />
-        <DataGridTextColumn Width="*" Binding="{Binding FileName}" Header="Имя файла" />
+        <DataGridTextColumn Width="220" MinWidth="150" Binding="{Binding ModifiedAtLabel}" SortMemberPath="ModifiedAt" Header="Дата и время" />
+        <DataGridTextColumn Width="120" MinWidth="100" Binding="{Binding SizeLabel}" SortMemberPath="SizeBytes" Header="Размер" />
+        <DataGridTextColumn Width="*" MinWidth="180" Binding="{Binding FileName}" Header="Имя файла" />
       </DataGrid.Columns>
     </DataGrid>
 

@@ -179,19 +179,19 @@
             </DataTemplate>
           </DataGridTemplateColumn.CellTemplate>
         </DataGridTemplateColumn>
-        <DataGridTextColumn Width="180"
+        <DataGridTextColumn Width="210" MinWidth="210"
                             Binding="{Binding Target}"
                             Header="Пользователь Windows" />
-        <DataGridTextColumn Width="220"
+        <DataGridTextColumn Width="220" MinWidth="150"
                             Binding="{Binding ItemName}"
                             Header="База" />
-        <DataGridTextColumn Width="*"
+        <DataGridTextColumn Width="*" MinWidth="120"
                             Binding="{Binding BeforeValue}"
                             Header="Было" />
-        <DataGridTextColumn Width="*"
+        <DataGridTextColumn Width="*" MinWidth="155"
                             Binding="{Binding AfterValue}"
                             Header="Новое значение" />
-        <DataGridTextColumn Width="180"
+        <DataGridTextColumn Width="180" MinWidth="120"
                             Binding="{Binding Status}"
                             Header="Статус" />
       </DataGrid.Columns>
@@ -205,24 +205,14 @@
         <Button x:Name="SavePresetButton"
                 Width="145"
                 Click="SavePresetButton_Click"
-                ToolTip="Сохранить выбранные строки и параметры как повторно используемый набор операций"
-                Content="Сохранить набор" />
+                ToolTip="Сохранить отмеченных пользователей, базы и параметры операции для повторного использования"
+                Content="Сохранить выбор" />
         <Button x:Name="LoadPresetButton"
                 Width="145"
                 Margin="8,0,0,0"
                 Click="LoadPresetButton_Click"
-                ToolTip="Загрузить выбор и параметры в заново рассчитанный предпросмотр"
-                Content="Загрузить набор" />
-        <Button Width="150"
-                Margin="8,0,0,0"
-                Click="ExportTxtButton_Click"
-                ToolTip="Сохранить предпросмотр или результат операции в текстовый файл"
-                Content="Сохранить TXT" />
-        <Button Width="150"
-                Margin="8,0,0,0"
-                Click="ExportCsvButton_Click"
-                ToolTip="Сохранить предпросмотр или результат операции в CSV"
-                Content="Сохранить CSV" />
+                ToolTip="Восстановить сохранённых пользователей, базы и параметры в заново рассчитанном предпросмотре"
+                Content="Загрузить выбор" />
         <Button x:Name="CancelButton"
                 Width="120"
                 Margin="8,0,0,0"

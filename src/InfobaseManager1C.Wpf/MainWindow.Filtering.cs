@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Data;
+using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 
 namespace InfobaseManager1C.Wpf;
@@ -53,6 +54,8 @@ public partial class MainWindow
 
     private bool OpenTemplateEditorDialog()
     {
+        var previousSection = TemplateGrid?.SelectedItem as IbaseSection;
+        var wasEditingExisting = _viewModel.HasTemplateSelection;
         var window = new TemplateEditorWindow(_viewModel)
         {
             Owner = this
@@ -61,6 +64,29 @@ public partial class MainWindow
         var result = window.ShowDialog();
         if (result == true)
         {
+            var savedSection = _viewModel.TemplateSections.FirstOrDefault(section =>
+                string.Equals(section.Name, _viewModel.TemplateName, StringComparison.CurrentCulture));
+            if (savedSection is not null)
+            {
+                var operation = previousSection is null
+                    ? "Добавление записи в эталон"
+                    : wasEditingExisting
+                        ? "Изменение записи эталона"
+                        : "Создание копии записи эталона";
+                AppendProfileAudit(
+                    operation,
+                    "Эталонный список",
+                    [new OperationAuditDetail(
+                        "Эталонный список",
+                        savedSection.Name,
+                        previousSection is null
+                            ? "Запись отсутствовала"
+                            : FormatSectionForAudit(previousSection),
+                        FormatSectionForAudit(savedSection),
+                        "Успешно")],
+                    createBackup: true);
+            }
+
             _viewModel.LoadAll();
             InitializeCollectionViews();
             SetAddSourceMode(_addSourceMode);

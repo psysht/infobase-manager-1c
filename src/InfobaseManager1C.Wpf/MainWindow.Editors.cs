@@ -1,5 +1,6 @@
 using System.Windows;
 using InfobaseManager1C.Core.Maintenance;
+using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
 using MessageBox = System.Windows.MessageBox;
@@ -48,6 +49,21 @@ public partial class MainWindow
                 sourceSection is null ? null : [IbaseSectionDomainAdapter.ToCoreSection(sourceSection)],
                 CreateBackup: confirmation.CreateBackup,
                 ExpectedContentHash: _viewModel.SelectedUserProfileContentHash));
+            var auditStatus = result.Added > 0
+                ? "База добавлена"
+                : result.Updated > 0
+                    ? "База изменена"
+                    : "Без изменений";
+            AppendProfileAudit(
+                sourceSection is null ? "Добавление базы пользователю" : "Изменение базы пользователя",
+                profile.Name,
+                [new OperationAuditDetail(
+                    profile.Name,
+                    editor.ResultSection.Name,
+                    sourceSection is null ? "База отсутствует" : FormatSectionForAudit(sourceSection),
+                    FormatSectionForAudit(editor.ResultSection),
+                    auditStatus)],
+                confirmation.CreateBackup);
             var backupPath = result.BackupPath;
             var backupMessage = confirmation.CreateBackup
                 ? $"{Environment.NewLine}{Environment.NewLine}Резервная копия:{Environment.NewLine}{backupPath}"

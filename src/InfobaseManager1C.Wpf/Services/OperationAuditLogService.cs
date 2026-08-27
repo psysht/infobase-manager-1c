@@ -6,7 +6,7 @@ namespace InfobaseManager1C.Wpf.Services;
 
 public sealed class OperationAuditLogService
 {
-    private const long MaximumLogSize = 1_048_576;
+    private const long MaximumLogSize = 10_485_760;
     private readonly OperationAuditFormatter _formatter = new();
     private readonly string _path;
 
@@ -21,8 +21,9 @@ public sealed class OperationAuditLogService
         {
             var directory = Path.GetDirectoryName(_path) ?? AppContext.BaseDirectory;
             Directory.CreateDirectory(directory);
-            RotateIfNeeded();
-            File.AppendAllText(_path, _formatter.Format(entry), new UTF8Encoding(false));
+            var content = _formatter.Format(entry);
+            RotateIfNeeded(Encoding.UTF8.GetByteCount(content));
+            File.AppendAllText(_path, content, new UTF8Encoding(false));
             return true;
         }
         catch
@@ -31,9 +32,9 @@ public sealed class OperationAuditLogService
         }
     }
 
-    private void RotateIfNeeded()
+    private void RotateIfNeeded(int upcomingBytes)
     {
-        if (!File.Exists(_path) || new FileInfo(_path).Length < MaximumLogSize)
+        if (!File.Exists(_path) || new FileInfo(_path).Length + upcomingBytes < MaximumLogSize)
         {
             return;
         }

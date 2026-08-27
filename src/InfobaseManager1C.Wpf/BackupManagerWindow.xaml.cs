@@ -16,6 +16,8 @@ public partial class BackupManagerWindow : Window
     private readonly Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>> _loadBackups;
     private readonly Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>>? _loadBackupsElevated;
     private readonly Func<BackupFileItem, CancellationToken, Task<string>> _restoreBackup;
+    private readonly Action<IReadOnlyList<BackupFileItem>>? _backupsDeleted;
+    private readonly Action<BackupFileItem, string>? _backupRestored;
     private bool _requiresElevation;
 
     public BackupManagerWindow(
@@ -23,7 +25,9 @@ public partial class BackupManagerWindow : Window
         string contextLabel,
         Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>>? loadBackups = null,
         Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>>? loadBackupsElevated = null,
-        Func<BackupFileItem, CancellationToken, Task<string>>? restoreBackup = null)
+        Func<BackupFileItem, CancellationToken, Task<string>>? restoreBackup = null,
+        Action<IReadOnlyList<BackupFileItem>>? backupsDeleted = null,
+        Action<BackupFileItem, string>? backupRestored = null)
     {
         InitializeComponent();
         _targetPath = targetPath;
@@ -31,6 +35,8 @@ public partial class BackupManagerWindow : Window
         _loadBackupsElevated = loadBackupsElevated;
         _restoreBackup = restoreBackup ?? ((backup, _) =>
             Task.FromResult(_backupService.RestoreBackup(_targetPath, backup.FullPath)));
+        _backupsDeleted = backupsDeleted;
+        _backupRestored = backupRestored;
         ContextTextBlock.Text = contextLabel;
         TargetPathTextBlock.Text = targetPath;
         BackupsGrid.ItemsSource = _backups;
@@ -69,6 +75,7 @@ public partial class BackupManagerWindow : Window
         {
             RestoreButton.IsEnabled = false;
             var safetyBackup = await _restoreBackup(selected, CancellationToken.None);
+            _backupRestored?.Invoke(selected, safetyBackup);
             HasRestoredBackup = true;
             await RefreshBackupsAsync();
             StatusTextBlock.Text = string.IsNullOrWhiteSpace(safetyBackup)
@@ -107,6 +114,7 @@ public partial class BackupManagerWindow : Window
         try
         {
             _backupService.DeleteBackups(_targetPath, selected.Select(item => item.FullPath));
+            _backupsDeleted?.Invoke(selected);
             await RefreshBackupsAsync();
             StatusTextBlock.Text = $"Удалено резервных копий: {selected.Count}.";
         }
@@ -157,11 +165,11 @@ public partial class BackupManagerWindow : Window
         {
             SetElevationRequired(true);
             StatusTextBlock.Foreground = System.Windows.Media.Brushes.DarkOrange;
-            StatusTextBlock.Text = "Нет доступа — требуется UAC.";
+            StatusTextBlock.Text = "Нет доступа — требуются права администратора.";
         }
         catch (OperationCanceledException)
         {
-            StatusTextBlock.Text = "Обновление отменено: запрос UAC не подтверждён.";
+            StatusTextBlock.Text = "Обновление отменено: запрос прав администратора не подтверждён.";
         }
         catch (Exception ex)
         {

@@ -126,7 +126,7 @@ public partial class MainWindow
         if (!_viewModel.SelectedUserProfile.IsIbasesStatusVerified)
         {
             UserProfileBasesSummaryTextBlock.Text = _viewModel.SelectedUserProfile.RequiresElevationForIbases
-                ? $"Нет доступа к ibases.v8i пользователя Windows '{_viewModel.SelectedUserProfile.Name}' с текущими правами. Нажмите «Прочитать через UAC»."
+                ? $"Нет доступа к ibases.v8i пользователя Windows '{_viewModel.SelectedUserProfile.Name}' с текущими правами. Нажмите «Повторить с правами администратора»."
                 : $"Проверяется доступ к ibases.v8i пользователя Windows '{_viewModel.SelectedUserProfile.Name}'.";
             return;
         }

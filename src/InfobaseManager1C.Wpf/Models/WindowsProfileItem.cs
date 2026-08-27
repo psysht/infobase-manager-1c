@@ -52,11 +52,11 @@ public sealed class WindowsProfileItem : ObservableObject
     }
 
     public string FileStatusLabel => RequiresElevationForIbases && !IsIbasesStatusVerified
-        ? "Нет доступа — требуется UAC"
+        ? "Нет доступа — требуются права администратора"
         : RequiresElevationForIbases
             ? HasIbasesFile
-                ? "Файл найден · доступ через UAC"
-                : "Файл не найден · проверено через UAC"
+                ? "Файл найден · нужны права администратора"
+                : "Файл не найден · проверено с правами администратора"
         : !IsIbasesStatusVerified
             ? "Проверяется доступ к файлу"
         : HasIbasesFile

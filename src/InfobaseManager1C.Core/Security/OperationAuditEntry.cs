@@ -7,4 +7,12 @@ public sealed record OperationAuditEntry(
     int SelectedOperations,
     int SuccessfulOperations,
     int Errors,
-    bool CreateBackup);
+    bool CreateBackup,
+    IReadOnlyList<OperationAuditDetail>? Details = null);
+
+public sealed record OperationAuditDetail(
+    string ProfileName,
+    string ItemName,
+    string BeforeValue,
+    string AfterValue,
+    string Status);

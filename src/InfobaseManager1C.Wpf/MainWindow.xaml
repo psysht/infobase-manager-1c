@@ -37,6 +37,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <Image Grid.Column="0"
              Width="48"
@@ -55,12 +56,18 @@
                    Text="Добавление, изменение и удаление баз у пользователей Windows" />
       </StackPanel>
       <Button Grid.Column="2"
-              Width="110"
+              Width="145"
               Margin="8,0,8,0"
               Click="ReloadButton_Click"
-              ToolTip="Перечитать эталонный список и списки баз пользователей Windows"
-              Content="Обновить" />
+              ToolTip="Перечитать с диска эталонный список, список пользователей Windows и их файлы ibases.v8i. Используйте после внешних изменений или создания пользователей; размеры кэша обновляются отдельно."
+              Content="Обновить данные" />
       <Button Grid.Column="3"
+              Width="150"
+              Margin="0,0,8,0"
+              Click="OpenOperationLogButton_Click"
+              ToolTip="Открыть подробный локальный журнал выполненных изменений"
+              Content="Журнал операций" />
+      <Button Grid.Column="4"
               Width="155"
               Margin="0,0,4,0"
               Click="HelpButton_Click"
@@ -251,11 +258,11 @@
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
               <DataGridTemplateColumn Width="34" MinWidth="34" MaxWidth="34" CanUserResize="False" CanUserSort="False" Header="✓" CellTemplate="{StaticResource RowSelectionCheckBoxTemplate}" />
-              <DataGridTextColumn Width="1.8*" Binding="{Binding Name}" Header="Имя базы" />
-              <DataGridTextColumn Width="100" Binding="{Binding ConnectTypeLabel}" Header="Тип" />
-              <DataGridTextColumn Width="1.1*" Binding="{Binding Ref}" Header="Ref" />
-              <DataGridTextColumn Width="1.8*" Binding="{Binding ConnectValue}" Header="Подключение" />
-              <DataGridTextColumn Width="170" Binding="{Binding CurrentProfileStatusLabel}" Header="У вас" />
+              <DataGridTextColumn Width="1.8*" MinWidth="170" Binding="{Binding Name}" Header="Имя базы" />
+              <DataGridTextColumn Width="100" MinWidth="90" Binding="{Binding ConnectTypeLabel}" Header="Тип" />
+              <DataGridTextColumn Width="1.1*" MinWidth="100" Binding="{Binding Ref}" Header="Ref" />
+              <DataGridTextColumn Width="1.8*" MinWidth="180" Binding="{Binding ConnectValue}" Header="Подключение" />
+              <DataGridTextColumn Width="170" MinWidth="120" Binding="{Binding CurrentProfileStatusLabel}" Header="У вас" />
             </DataGrid.Columns>
           </DataGrid>
 
@@ -387,9 +394,13 @@
             </Grid>
           </Border>
 
-          <Border Grid.Row="1"
+          <Border Grid.Row="3"
                   x:Name="UserBasesUacBanner"
-                  Margin="0,0,0,8"
+                  Panel.ZIndex="5"
+                  Width="620"
+                  Margin="12"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Bottom"
                   Visibility="Collapsed"
                   Style="{StaticResource UacWarningBorderStyle}">
             <Grid>
@@ -488,10 +499,10 @@
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
               <DataGridTemplateColumn Width="34" MinWidth="34" MaxWidth="34" CanUserResize="False" CanUserSort="False" Header="✓" CellTemplate="{StaticResource RowSelectionCheckBoxTemplate}" />
-              <DataGridTextColumn Width="1.8*" Binding="{Binding Name}" Header="Имя базы" />
-              <DataGridTextColumn Width="110" Binding="{Binding ConnectTypeLabel}" Header="Тип" />
-              <DataGridTextColumn Width="1.1*" Binding="{Binding Ref}" Header="Ref" />
-              <DataGridTextColumn Width="2*" Binding="{Binding ConnectValue}" Header="Подключение" />
+              <DataGridTextColumn Width="1.8*" MinWidth="170" Binding="{Binding Name}" Header="Имя базы" />
+              <DataGridTextColumn Width="110" MinWidth="90" Binding="{Binding ConnectTypeLabel}" Header="Тип" />
+              <DataGridTextColumn Width="1.1*" MinWidth="100" Binding="{Binding Ref}" Header="Ref" />
+              <DataGridTextColumn Width="2*" MinWidth="180" Binding="{Binding ConnectValue}" Header="Подключение" />
             </DataGrid.Columns>
           </DataGrid>
 
@@ -796,9 +807,13 @@
                        Text="Выбрано пользователей: 0 · папок кэша: 0" />
           </Grid>
 
-          <Border Grid.Row="2"
+          <Border Grid.Row="3"
                   x:Name="CacheCleanupUacBanner"
-                  Margin="0,0,0,8"
+                  Panel.ZIndex="5"
+                  Width="620"
+                  Margin="12"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Bottom"
                   Visibility="Collapsed"
                   Style="{StaticResource UacWarningBorderStyle}">
             <Grid>

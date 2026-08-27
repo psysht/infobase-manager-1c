@@ -1,6 +1,8 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
 using MessageBox = System.Windows.MessageBox;
@@ -110,6 +112,16 @@ public partial class MainWindow
             }
 
             var backupPath = _viewModel.DeleteTemplateSection(section);
+            AppendProfileAudit(
+                "Удаление записи эталона",
+                "Эталонный список",
+                [new OperationAuditDetail(
+                    "Эталонный список",
+                    section.Name,
+                    FormatSectionForAudit(section),
+                    "Запись удалена из эталона",
+                    "Успешно")],
+                createBackup: true);
             InitializeCollectionViews();
             SetAddSourceMode(_addSourceMode);
             RefreshAllViews();
@@ -132,7 +144,29 @@ public partial class MainWindow
         {
             var window = new BackupManagerWindow(
                 AppPaths.DefaultListPath,
-                "Резервные копии эталонного списка баз.")
+                "Резервные копии эталонного списка баз.",
+                backupsDeleted: backups => AppendProfileAudit(
+                    "Удаление резервных копий эталонного списка",
+                    "Эталонный список",
+                    backups.Select(backup => new OperationAuditDetail(
+                        "Эталонный список",
+                        backup.FileName,
+                        $"Размер: {backup.SizeLabel}; изменён: {backup.ModifiedAtLabel}",
+                        "Резервная копия удалена",
+                        "Успешно")).ToList(),
+                    createBackup: false),
+                backupRestored: (backup, safetyBackup) => AppendProfileAudit(
+                    "Восстановление эталонного списка из резервной копии",
+                    "Эталонный список",
+                    [new OperationAuditDetail(
+                        "Эталонный список",
+                        backup.FileName,
+                        "Текущий эталонный список",
+                        "Восстановлена выбранная резервная копия",
+                        string.IsNullOrWhiteSpace(safetyBackup)
+                            ? "Восстановлено"
+                            : $"Восстановлено; страховочная копия: {Path.GetFileName(safetyBackup)}")],
+                    createBackup: !string.IsNullOrWhiteSpace(safetyBackup)))
             {
                 Owner = this
             };
@@ -162,7 +196,21 @@ public partial class MainWindow
     {
         try
         {
+            var beforeOrder = string.Join(", ", _viewModel.TemplateSections.Select(section => section.Name));
             var backupPath = _viewModel.SortTemplateSections();
+            var afterOrder = string.Join(", ", _viewModel.TemplateSections.Select(section => section.Name));
+            AppendProfileAudit(
+                "Сортировка эталонного списка",
+                "Эталонный список",
+                [new OperationAuditDetail(
+                    "Эталонный список",
+                    "Порядок записей",
+                    beforeOrder,
+                    afterOrder,
+                    string.Equals(beforeOrder, afterOrder, StringComparison.Ordinal)
+                        ? "Порядок уже был отсортирован"
+                        : "Список отсортирован")],
+                createBackup: true);
             InitializeCollectionViews();
             SetAddSourceMode(_addSourceMode);
             RefreshAllViews();

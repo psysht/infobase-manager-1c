@@ -61,16 +61,16 @@
               SelectionMode="Extended"
               SelectionChanged="TemplateGrid_SelectionChanged">
       <DataGrid.Columns>
-        <DataGridTextColumn Width="*"
+        <DataGridTextColumn Width="*" MinWidth="150"
                             Binding="{Binding Name}"
                             Header="Имя базы" />
-        <DataGridTextColumn Width="110"
+        <DataGridTextColumn Width="110" MinWidth="90"
                             Binding="{Binding ConnectTypeLabel}"
                             Header="Тип" />
-        <DataGridTextColumn Width="180"
+        <DataGridTextColumn Width="180" MinWidth="100"
                             Binding="{Binding Ref}"
                             Header="Ref" />
-        <DataGridTextColumn Width="380"
+        <DataGridTextColumn Width="380" MinWidth="180"
                             Binding="{Binding ConnectValue}"
                             Header="Подключение" />
       </DataGrid.Columns>

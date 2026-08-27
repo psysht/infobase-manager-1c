@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Data;
 using InfobaseManager1C.Core.Security;
@@ -147,6 +148,27 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Открытие справки", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OpenOperationLogButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            new ShellService().OpenInNotepad(AppPaths.OperationLogPath);
+        }
+        catch (FileNotFoundException)
+        {
+            MessageBox.Show(
+                this,
+                "Журнал пока пуст: изменяющие операции ещё не выполнялись.",
+                "Журнал операций",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Открытие журнала", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

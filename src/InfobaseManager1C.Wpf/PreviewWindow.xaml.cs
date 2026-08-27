@@ -45,34 +45,6 @@ public partial class PreviewWindow : Window, IDisposable
         UpdateSelectionSummary();
     }
 
-    private void ExportTxtButton_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new SaveFileDialog
-        {
-            Title = "Сохранить предпросмотр в TXT",
-            Filter = "Текстовый файл (*.txt)|*.txt|Все файлы (*.*)|*.*",
-            FileName = "preview.txt"
-        };
-
-        if (dialog.ShowDialog(this) != true)
-        {
-            return;
-        }
-
-        var lines = new List<string>
-        {
-            _details.Title,
-            string.Empty,
-            _details.Summary,
-            string.Empty
-        };
-
-        lines.AddRange(_details.Rows.Select(row =>
-            $"{row.Target} | {row.ItemName} | {row.BeforeValue} | {row.AfterValue} | {row.Status}"));
-
-        File.WriteAllLines(dialog.FileName, lines, new UTF8Encoding(false));
-    }
-
     private void SavePresetButton_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -80,15 +52,15 @@ public partial class PreviewWindow : Window, IDisposable
             var selectedRows = _details.Rows.Where(row => row.IsSelected).ToList();
             if (selectedRows.Count == 0)
             {
-                MessageBox.Show(this, "Выберите хотя бы одну строку для сохранения набора.", "Набор операций", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, "Выберите хотя бы одну строку.", "Сохранение выбора", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var dialog = new SaveFileDialog
             {
-                Title = "Сохранить набор операций",
-                Filter = "Набор операций 1С (*.1cops.json)|*.1cops.json|JSON (*.json)|*.json",
-                FileName = "operations.1cops.json"
+                Title = "Сохранить выбор операции",
+                Filter = "Выбор операции 1С (*.1cops.json)|*.1cops.json|JSON (*.json)|*.json",
+                FileName = "selection.1cops.json"
             };
             if (dialog.ShowDialog(this) != true)
             {
@@ -113,7 +85,7 @@ public partial class PreviewWindow : Window, IDisposable
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Ошибка сохранения набора", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, "Ошибка сохранения выбора", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -123,8 +95,8 @@ public partial class PreviewWindow : Window, IDisposable
         {
             var dialog = new OpenFileDialog
             {
-                Title = "Загрузить набор операций",
-                Filter = "Набор операций 1С (*.1cops.json)|*.1cops.json|JSON (*.json)|*.json"
+                Title = "Загрузить выбор операции",
+                Filter = "Выбор операции 1С (*.1cops.json)|*.1cops.json|JSON (*.json)|*.json"
             };
             if (dialog.ShowDialog(this) != true)
             {
@@ -133,13 +105,13 @@ public partial class PreviewWindow : Window, IDisposable
 
             if (new FileInfo(dialog.FileName).Length > InfobaseOperationPresetSerializer.MaximumJsonLength)
             {
-                throw new InvalidDataException("Файл набора операций слишком большой.");
+                throw new InvalidDataException("Файл сохранённого выбора слишком большой.");
             }
 
             var preset = PresetSerializer.Deserialize(File.ReadAllText(dialog.FileName, Encoding.UTF8));
             if (preset.OperationKind != _details.PresetKind)
             {
-                throw new InvalidDataException("Набор создан для другого вида операции.");
+                throw new InvalidDataException("Выбор сохранён для другого вида операции.");
             }
 
             var selectedKeys = preset.Items
@@ -164,55 +136,19 @@ public partial class PreviewWindow : Window, IDisposable
 
             MessageBox.Show(
                 this,
-                $"Набор загружен в текущий предпросмотр. Совпало операций: {matched} из {preset.Items.Count}.{Environment.NewLine}{Environment.NewLine}" +
+                $"Выбор загружен в текущий предпросмотр. Совпало операций: {matched} из {preset.Items.Count}.{Environment.NewLine}{Environment.NewLine}" +
                 "Перед применением проверьте строки и параметры.",
-                "Набор операций",
+                "Загрузка выбора",
                 MessageBoxButton.OK,
                 matched == preset.Items.Count ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Ошибка загрузки набора", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, "Ошибка загрузки выбора", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private static string BuildPresetItemKey(string target, string itemName) => $"{target.Trim()}\u001f{itemName.Trim()}";
-
-    private void ExportCsvButton_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new SaveFileDialog
-        {
-            Title = "Сохранить предпросмотр в CSV",
-            Filter = "CSV (*.csv)|*.csv|Все файлы (*.*)|*.*",
-            FileName = "preview.csv"
-        };
-
-        if (dialog.ShowDialog(this) != true)
-        {
-            return;
-        }
-
-        var lines = new List<string>
-        {
-            "WindowsUser,Item,Before,After,Status"
-        };
-
-        lines.AddRange(_details.Rows.Select(row =>
-            string.Join(",",
-                EscapeCsv(row.Target),
-                EscapeCsv(row.ItemName),
-                EscapeCsv(row.BeforeValue),
-                EscapeCsv(row.AfterValue),
-                EscapeCsv(row.Status))));
-
-        File.WriteAllLines(dialog.FileName, lines, new UTF8Encoding(false));
-    }
-
-    private static string EscapeCsv(string value)
-    {
-        var safeValue = value ?? string.Empty;
-        return $"\"{safeValue.Replace("\"", "\"\"")}\"";
-    }
 
     private void SelectionCheckBox_Click(object sender, RoutedEventArgs e)
     {

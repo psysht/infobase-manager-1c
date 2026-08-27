@@ -133,7 +133,7 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
-            MessageBox.Show(this, "Чтение отменено: запрос UAC не подтверждён.", "Чтение ibases.v8i", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Чтение отменено: запрос прав администратора не подтверждён.", "Чтение ibases.v8i", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -184,6 +184,19 @@ public partial class MainWindow
                 UpdateOptions: new InfobaseUpdateOptions(true, false, true, true),
                 CreateBackup: confirmation.CreateBackup,
                 ExpectedContentHash: _viewModel.SelectedUserProfileContentHash));
+
+            var profileName = _viewModel.SelectedUserProfile.Name;
+            var resultText = $"Добавлено: {result.Added}; обновлено: {result.Updated}; без изменений: {result.Unchanged}";
+            AppendProfileAudit(
+                "Добавление баз пользователю из эталона",
+                profileName,
+                picker.SelectedSections.Select(section => new OperationAuditDetail(
+                    profileName,
+                    section.Name,
+                    "Текущее значение проверено при выполнении",
+                    FormatSectionForAudit(section),
+                    resultText)).ToList(),
+                confirmation.CreateBackup);
 
             var backupMessage = confirmation.CreateBackup
                 ? $"{Environment.NewLine}{Environment.NewLine}Резервная копия:{Environment.NewLine}{result.BackupPath}"
@@ -295,6 +308,7 @@ public partial class MainWindow
                 },
                 async (backup, cancellationToken) =>
                 {
+                    var previousCount = _viewModel.UserProfileSections.Count;
                     var operation = await _profileMutationCoordinator.RestoreBackupAsync(
                         profile.ProfilePath,
                         backup.FileName,
@@ -310,8 +324,30 @@ public partial class MainWindow
                         operation.Result.ContentHash,
                         operation.Result.Sections,
                         profile.RequiresElevationForIbases);
+                    AppendProfileAudit(
+                        "Восстановление списка баз из резервной копии",
+                        profile.Name,
+                        [new OperationAuditDetail(
+                            profile.Name,
+                            backup.FileName,
+                            $"Текущий список: баз {previousCount}",
+                            $"Восстановленный список: баз {operation.Result.Sections.Count}",
+                            string.IsNullOrWhiteSpace(operation.Result.SafetyBackupPath)
+                                ? "Восстановлено"
+                                : $"Восстановлено; страховочная копия: {Path.GetFileName(operation.Result.SafetyBackupPath)}")],
+                        createBackup: !string.IsNullOrWhiteSpace(operation.Result.SafetyBackupPath));
                     return operation.Result.SafetyBackupPath;
-                })
+                },
+                backupsDeleted => AppendProfileAudit(
+                    "Удаление резервных копий списка баз",
+                    profile.Name,
+                    backupsDeleted.Select(backup => new OperationAuditDetail(
+                        profile.Name,
+                        backup.FileName,
+                        $"Размер: {backup.SizeLabel}; изменён: {backup.ModifiedAtLabel}",
+                        "Резервная копия удалена",
+                        "Успешно")).ToList(),
+                    createBackup: false))
             {
                 Owner = this
             };
@@ -365,6 +401,16 @@ public partial class MainWindow
                 ProfileIbasesMutationKind.CreateEmpty,
                 [],
                 ExpectedContentHash: _viewModel.SelectedUserProfileContentHash));
+            AppendProfileAudit(
+                "Создание списка баз пользователя",
+                profile.Name,
+                [new OperationAuditDetail(
+                    profile.Name,
+                    "ibases.v8i",
+                    "Файл отсутствовал",
+                    "Создан пустой файл ibases.v8i",
+                    "Успешно")],
+                createBackup: false);
             var createdPath = result.FilePath;
             MessageBox.Show(
                 $"Файл создан:{Environment.NewLine}{createdPath}",
@@ -464,7 +510,13 @@ public partial class MainWindow
                 SelectedOperations: 1,
                 SuccessfulOperations: 1,
                 Errors: 0,
-                confirmation.CreateBackup));
+                confirmation.CreateBackup,
+                [new OperationAuditDetail(
+                    profileName,
+                    preview.Candidate.Name,
+                    "База отсутствует в эталоне",
+                    BuildConnectionPreview(preview.Candidate),
+                    "Добавлено в эталон")]));
             InitializeCollectionViews();
             SetAddSourceMode(_addSourceMode);
             RefreshAllViews();
@@ -522,6 +574,16 @@ public partial class MainWindow
                 selected.Select(IbaseSectionDomainAdapter.ToCoreSection).ToList(),
                 CreateBackup: confirmation.CreateBackup,
                 ExpectedContentHash: _viewModel.SelectedUserProfileContentHash));
+            AppendProfileAudit(
+                "Удаление баз пользователя",
+                profile.Name,
+                selected.Select(section => new OperationAuditDetail(
+                    profile.Name,
+                    section.Name,
+                    FormatSectionForAudit(section),
+                    "База удалена из ibases.v8i",
+                    "Успешно")).ToList(),
+                confirmation.CreateBackup);
             var backupPath = result.BackupPath;
             var backupMessage = confirmation.CreateBackup
                 ? $"{Environment.NewLine}{Environment.NewLine}Резервная копия:{Environment.NewLine}{backupPath}"

@@ -341,13 +341,13 @@ public partial class MainWindow
                     ProfilePath = user.ProfilePath,
                     ItemName = $"Выбрано баз: {selectedBases.Count}",
                     BeforeValue = user.RequiresElevationForIbases && user.IsIbasesStatusVerified
-                        ? "Список проверен через UAC"
+                        ? "Список проверен с правами администратора"
                         : !user.IsIbasesStatusVerified
                         ? "Статус файла не проверен"
                         : user.HasIbasesFile ? "Файл найден" : "Нет файла",
                     AfterValue = "Удалить найденные совпадения",
                     Status = user.RequiresElevationForIbases && user.IsIbasesStatusVerified
-                        ? "Будет выполнен через UAC"
+                        ? "Будет выполнен с правами администратора"
                         : !user.IsIbasesStatusVerified
                         ? "Доступ будет проверен при выполнении"
                         : user.HasIbasesFile ? "Будет проверен" : "Нет файла ibases.v8i",
@@ -417,24 +417,20 @@ public partial class MainWindow
         bool createBackup)
     {
         var errors = resultRows.Count(row => row.Status.StartsWith("Ошибка", StringComparison.OrdinalIgnoreCase));
-        AppendOperationAudit(operation, selectedRows, resultRows.Count - errors, errors, createBackup);
-    }
-
-    private void AppendOperationAudit(
-        string operation,
-        IReadOnlyCollection<PreviewDiffRow> selectedRows,
-        int successfulOperations,
-        int errors,
-        bool createBackup)
-    {
         _auditLogService.TryAppend(new OperationAuditEntry(
             DateTimeOffset.Now,
             operation,
             selectedRows.Select(row => row.Target).Distinct(StringComparer.CurrentCultureIgnoreCase).ToList(),
             selectedRows.Count,
-            successfulOperations,
+            resultRows.Count - errors,
             errors,
-            createBackup));
+            createBackup,
+            resultRows.Select(row => new OperationAuditDetail(
+                row.Target,
+                row.ItemName,
+                row.BeforeValue,
+                row.AfterValue,
+                row.Status)).ToList()));
     }
 
     private async Task<OperationPreviewDetails> ApplyMassProfileMergeAsync(

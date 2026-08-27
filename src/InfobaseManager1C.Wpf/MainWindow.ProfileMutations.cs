@@ -1,4 +1,6 @@
 using InfobaseManager1C.Core.Maintenance;
+using InfobaseManager1C.Core.Security;
+using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
 
 namespace InfobaseManager1C.Wpf;
@@ -62,4 +64,24 @@ public partial class MainWindow
         RefreshAllViews();
         return operation.Result;
     }
+
+    private void AppendProfileAudit(
+        string operation,
+        string profileName,
+        IReadOnlyList<OperationAuditDetail> details,
+        bool createBackup)
+    {
+        _auditLogService.TryAppend(new OperationAuditEntry(
+            DateTimeOffset.Now,
+            operation,
+            [profileName],
+            details.Count,
+            details.Count,
+            Errors: 0,
+            CreateBackup: createBackup,
+            Details: details));
+    }
+
+    private static string FormatSectionForAudit(IbaseSection section) =>
+        $"Имя: {section.Name}; тип: {section.ConnectTypeLabel}; подключение: {BuildConnectionPreview(section)}";
 }

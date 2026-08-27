@@ -29,7 +29,7 @@ public sealed class PreviewDiffRow : ObservableObject
     {
         get
         {
-            if (Status.Contains("UAC", StringComparison.OrdinalIgnoreCase))
+            if (Status.Contains("правами администратора", StringComparison.OrdinalIgnoreCase))
             {
                 return "Uac";
             }
