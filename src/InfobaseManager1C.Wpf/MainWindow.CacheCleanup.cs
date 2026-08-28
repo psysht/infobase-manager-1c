@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using InfobaseManager1C.Core.Maintenance;
 using InfobaseManager1C.Core.Security;
@@ -16,8 +17,10 @@ namespace InfobaseManager1C.Wpf;
 public partial class MainWindow
 {
     private readonly ObservableCollection<CacheCleanupProfileRow> _cacheCleanupRows = [];
+    private ICollectionView? _cacheCleanupView;
     private bool _cacheCleanupLoaded;
     private bool _cacheCleanupLoading;
+    private bool _cacheCleanupFiltering;
 
     private async void MainTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
@@ -77,6 +80,8 @@ public partial class MainWindow
             }
 
             CacheCleanupGrid.ItemsSource = _cacheCleanupRows;
+            _cacheCleanupView = CollectionViewSource.GetDefaultView(_cacheCleanupRows);
+            _cacheCleanupView.Filter = FilterCacheCleanupProfile;
             _cacheCleanupLoaded = true;
             UpdateCacheCleanupSelectionSummary();
             _viewModel.SetStatus($"Кэш 1С проверен: профилей {rows.Count}.");
@@ -213,7 +218,8 @@ public partial class MainWindow
     private void SelectAllCacheButton_Click(object sender, RoutedEventArgs e)
     {
         CacheCleanupGrid.SelectAll();
-        foreach (var row in _cacheCleanupRows)
+        var shownRows = _cacheCleanupView?.Cast<CacheCleanupProfileRow>() ?? _cacheCleanupRows;
+        foreach (var row in shownRows)
         {
             SetCacheRowSelection(row, isSelected: true);
         }
@@ -230,6 +236,11 @@ public partial class MainWindow
 
     private void CacheCleanupGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_cacheCleanupFiltering)
+        {
+            return;
+        }
+
         foreach (var row in e.RemovedItems.OfType<CacheCleanupProfileRow>())
         {
             SetCacheRowSelection(row, isSelected: false);
@@ -240,6 +251,28 @@ public partial class MainWindow
             SetCacheRowSelection(row, isSelected: true);
         }
     }
+
+    private void CacheCleanupSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_cacheCleanupView is null)
+        {
+            return;
+        }
+
+        _cacheCleanupFiltering = true;
+        try
+        {
+            _cacheCleanupView.Refresh();
+        }
+        finally
+        {
+            _cacheCleanupFiltering = false;
+        }
+    }
+
+    private bool FilterCacheCleanupProfile(object item) =>
+        item is CacheCleanupProfileRow row &&
+        MatchesSearch(CacheCleanupSearchTextBox?.Text, row.Name, row.ProfilePath);
 
     private void CacheCleanupGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

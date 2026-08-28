@@ -115,6 +115,7 @@
                    Foreground="#344054"
                    TextWrapping="Wrap" />
         <Button Grid.Column="1"
+                x:Name="OpenFolderButton"
                 Width="160"
                 Margin="0,0,8,0"
                 Click="OpenFolderButton_Click"

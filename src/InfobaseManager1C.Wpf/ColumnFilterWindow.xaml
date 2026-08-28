@@ -1,6 +1,7 @@
 <Window x:Class="InfobaseManager1C.Wpf.ColumnFilterWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:InfobaseManager1C.Wpf.Controls"
         Title="Фильтр столбца"
         Icon="app-icon.png"
         Width="390"
@@ -22,12 +23,11 @@
                FontSize="18"
                FontWeight="SemiBold"
                TextWrapping="Wrap" />
-    <TextBox Grid.Row="1"
-             x:Name="SearchTextBox"
-             Margin="0,10,0,8"
-             VerticalContentAlignment="Center"
-             TextChanged="SearchTextBox_TextChanged"
-             ToolTip="Поиск среди значений этого столбца" />
+    <controls:SearchBox Grid.Row="1"
+                        x:Name="SearchTextBox"
+                        Margin="0,10,0,8"
+                        TextChanged="SearchTextBox_TextChanged"
+                        ToolTip="Поиск среди значений этого столбца" />
     <ListBox Grid.Row="2"
              x:Name="ValuesListBox"
              BorderBrush="#D0D5DD"

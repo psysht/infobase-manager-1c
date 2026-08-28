@@ -61,12 +61,17 @@ public sealed class ProfileIbasesBackupService
         }
 
         var backupPath = Path.Combine(directory, backupFileName);
-        var backup = new FileInfo(backupPath);
-        if (!backup.Exists)
+        FileAttributes backupAttributes;
+        try
         {
-            throw new FileNotFoundException("Резервная копия не найдена.", backupPath);
+            backupAttributes = File.GetAttributes(backupPath);
         }
-        if ((backup.Attributes & FileAttributes.ReparsePoint) != 0)
+        catch (DirectoryNotFoundException ex)
+        {
+            throw new FileNotFoundException("Резервная копия не найдена.", backupPath, ex);
+        }
+
+        if ((backupAttributes & FileAttributes.ReparsePoint) != 0)
         {
             throw new InvalidOperationException("Резервная копия не должна быть ссылкой.");
         }

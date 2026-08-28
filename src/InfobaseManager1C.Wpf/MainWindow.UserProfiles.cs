@@ -4,10 +4,10 @@ using InfobaseManager1C.Core.Domain;
 using InfobaseManager1C.Core.Maintenance;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Input;
 using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
+using MouseButtonEventArgs = System.Windows.Input.MouseButtonEventArgs;
 using MessageBox = System.Windows.MessageBox;
 
 namespace InfobaseManager1C.Wpf;
@@ -21,10 +21,10 @@ public partial class MainWindow
         UpdateUserProfileBasesSummary();
     }
 
-    private async void UsersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void UserProfilePicker_SelectionChanged(object sender, EventArgs e)
     {
         var readVersion = ++_userProfileReadVersion;
-        _viewModel.SelectedUserProfile = UsersComboBox.SelectedItem as WindowsProfileItem;
+        _viewModel.SelectedUserProfile = UserProfilePicker.SelectedProfile;
         var selectedProfile = _viewModel.SelectedUserProfile;
         _userProfileBasesView = CollectionViewSource.GetDefaultView(_viewModel.UserProfileSections);
         if (_userProfileBasesView is not null)
@@ -254,12 +254,55 @@ public partial class MainWindow
         }
     }
 
-    private void OpenUserBackupsButton_Click(object sender, RoutedEventArgs e)
+    private async void OpenUserBackupsButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             var profile = _viewModel.SelectedUserProfile
                 ?? throw new InvalidOperationException("Выберите пользователя Windows.");
+
+            if (profile.RequiresElevationForIbases && !ProcessElevationService.IsElevated())
+            {
+                var previousCount = _viewModel.UserProfileSections.Count;
+                IsEnabled = false;
+                try
+                {
+                    var session = await _profileBackupSessionCoordinator.RunElevatedAsync(profile.ProfilePath);
+                    _viewModel.ApplySelectedUserProfileSnapshot(
+                        session.Snapshot.Exists,
+                        session.Snapshot.ContentHash,
+                        session.Snapshot.Sections,
+                        requiresElevation: true);
+                    foreach (var restore in session.Restores)
+                    {
+                        AppendProfileAudit(
+                            "Восстановление списка баз из резервной копии",
+                            profile.Name,
+                            [new OperationAuditDetail(
+                                profile.Name,
+                                restore.BackupFileName,
+                                $"Список до открытия окна: баз {previousCount}",
+                                $"Текущий список после восстановления: баз {session.Snapshot.Sections.Count}",
+                                string.IsNullOrWhiteSpace(restore.SafetyBackupPath)
+                                    ? "Восстановлено"
+                                    : $"Восстановлено; страховочная копия: {Path.GetFileName(restore.SafetyBackupPath)}")],
+                            createBackup: !string.IsNullOrWhiteSpace(restore.SafetyBackupPath));
+                    }
+
+                    InitializeCollectionViews();
+                    SetAddSourceMode(_addSourceMode);
+                    RefreshAllViews();
+                    _viewModel.SetStatus(session.Restores.Count == 0
+                        ? "Резервные копии пользователя просмотрены с правами администратора."
+                        : "Список баз пользователя восстановлен из резервной копии.");
+                }
+                finally
+                {
+                    IsEnabled = true;
+                }
+
+                return;
+            }
 
             var window = new BackupManagerWindow(
                 profile.IbasesPath,
@@ -360,6 +403,15 @@ public partial class MainWindow
                 RefreshAllViews();
                 _viewModel.SetStatus("Список баз пользователя восстановлен из резервной копии.");
             }
+        }
+        catch (OperationCanceledException)
+        {
+            MessageBox.Show(
+                this,
+                "Открытие резервных копий отменено: запрос прав администратора не подтверждён.",
+                "Резервные копии пользователя",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
         }
         catch (Exception ex)
         {

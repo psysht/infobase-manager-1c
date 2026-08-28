@@ -29,10 +29,10 @@ public partial class MainWindow : Window
     private readonly OperationAuditLogService _auditLogService;
     private readonly OneCCacheCleanupCoordinator _cacheCleanupCoordinator;
     private readonly ProfileIbasesMutationCoordinator _profileMutationCoordinator;
+    private readonly ProfileBackupSessionCoordinator _profileBackupSessionCoordinator;
     private ICollectionView? _addView;
     private ICollectionView? _templateView;
     private ICollectionView? _userProfileBasesView;
-    private ICollectionView? _userProfilesView;
     private int _userProfileReadVersion;
     private readonly ObservableCollection<IbaseSection> _manualSourceSections = [];
     private AddSourceMode _addSourceMode = AddSourceMode.Template;
@@ -46,6 +46,7 @@ public partial class MainWindow : Window
         _auditLogService = new OperationAuditLogService(AppPaths.OperationLogPath);
         _cacheCleanupCoordinator = new OneCCacheCleanupCoordinator(profileService);
         _profileMutationCoordinator = new ProfileIbasesMutationCoordinator(profileService);
+        _profileBackupSessionCoordinator = new ProfileBackupSessionCoordinator();
         _previewMutationService = mutationService;
         _viewModel = new MainWindowViewModel(
             _parserService,
@@ -82,12 +83,14 @@ public partial class MainWindow : Window
             ApplySavedColumnWidths(UserProfileBasesGrid, config.UserBasesGridColumnWidths);
             ApplySavedColumnWidths(TemplateGrid, config.TemplateGridColumnWidths);
         }
-        var savedUser = _viewModel.UserProfiles.FirstOrDefault(user =>
-            string.Equals(user.ProfilePath, config.LastSelectedUserProfilePath, StringComparison.OrdinalIgnoreCase));
-        if (savedUser is not null)
+        var selectedUser = _viewModel.UserProfiles.FirstOrDefault(user =>
+                               string.Equals(user.ProfilePath, config.LastSelectedUserProfilePath, StringComparison.OrdinalIgnoreCase)) ??
+                           _viewModel.SelectedUserProfile ??
+                           _viewModel.UserProfiles.FirstOrDefault();
+        if (selectedUser is not null)
         {
-            _viewModel.SelectedUserProfile = savedUser;
-            UsersComboBox.SelectedItem = savedUser;
+            _viewModel.SelectedUserProfile = selectedUser;
+            UserProfilePicker.SelectedProfile = selectedUser;
         }
 
         if (MainTabControl.Items.Count > 0)

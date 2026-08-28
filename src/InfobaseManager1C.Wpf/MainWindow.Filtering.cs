@@ -22,7 +22,6 @@ public partial class MainWindow
     {
         _templateView = CollectionViewSource.GetDefaultView(_viewModel.TemplateSections);
         _userProfileBasesView = CollectionViewSource.GetDefaultView(_viewModel.UserProfileSections);
-        _userProfilesView = CollectionViewSource.GetDefaultView(_viewModel.UserProfiles);
 
         if (_templateView is not null)
         {
@@ -34,10 +33,6 @@ public partial class MainWindow
             _userProfileBasesView.Filter = FilterUserProfileBases;
         }
 
-        if (_userProfilesView is not null)
-        {
-            _userProfilesView.Filter = FilterUserProfile;
-        }
     }
 
     private void RefreshAllViews()
@@ -45,7 +40,6 @@ public partial class MainWindow
         _addView?.Refresh();
         _templateView?.Refresh();
         _userProfileBasesView?.Refresh();
-        _userProfilesView?.Refresh();
         UpdateVisibleCounts();
         UpdateAddSelectionSummary();
         UpdateTemplateActionSummary();
@@ -252,13 +246,6 @@ public partial class MainWindow
                    UserFilterOtherCheckBox)) &&
                MatchesSearch(UserProfileBasesSearchTextBox.Text, section.Name, section.ConnectTypeLabel, section.Ref, section.ConnectValue);
     }
-
-    private bool FilterUserProfile(object item) =>
-        item is WindowsProfileItem profile &&
-        MatchesSearch(UserProfileSearchTextBox?.Text, profile.Name, profile.ProfilePath);
-
-    private void UserProfileSearchTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        _userProfilesView?.Refresh();
 
     private static bool IsTypeAllowed(
         IbaseSection section,

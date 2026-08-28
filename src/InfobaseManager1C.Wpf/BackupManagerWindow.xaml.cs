@@ -27,7 +27,9 @@ public partial class BackupManagerWindow : Window
         Func<CancellationToken, Task<IReadOnlyList<BackupFileItem>>>? loadBackupsElevated = null,
         Func<BackupFileItem, CancellationToken, Task<string>>? restoreBackup = null,
         Action<IReadOnlyList<BackupFileItem>>? backupsDeleted = null,
-        Action<BackupFileItem, string>? backupRestored = null)
+        Action<BackupFileItem, string>? backupRestored = null,
+        bool allowDelete = true,
+        bool allowOpenFolder = true)
     {
         InitializeComponent();
         _targetPath = targetPath;
@@ -40,6 +42,8 @@ public partial class BackupManagerWindow : Window
         ContextTextBlock.Text = contextLabel;
         TargetPathTextBlock.Text = targetPath;
         BackupsGrid.ItemsSource = _backups;
+        DeleteButton.Visibility = allowDelete ? Visibility.Visible : Visibility.Collapsed;
+        OpenFolderButton.Visibility = allowOpenFolder ? Visibility.Visible : Visibility.Collapsed;
         Loaded += async (_, _) => await RefreshBackupsAsync();
     }
 

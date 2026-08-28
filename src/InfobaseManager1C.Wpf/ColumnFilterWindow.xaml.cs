@@ -40,9 +40,11 @@ public partial class ColumnFilterWindow : Window
     private void SearchTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => _view.Refresh();
 
     private bool FilterOption(object item) =>
-        item is ColumnFilterOption option &&
-        (string.IsNullOrWhiteSpace(SearchTextBox.Text) ||
-         option.Display.Contains(SearchTextBox.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+        item is ColumnFilterOption option && MatchesSearch(option);
+
+    private bool MatchesSearch(ColumnFilterOption option) =>
+        string.IsNullOrWhiteSpace(SearchTextBox.Text) ||
+        option.Display.Contains(SearchTextBox.Text.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private void SelectShownButton_Click(object sender, RoutedEventArgs e) => SetShownSelection(true);
     private void ClearShownButton_Click(object sender, RoutedEventArgs e) => SetShownSelection(false);
@@ -61,5 +63,16 @@ public partial class ColumnFilterWindow : Window
         DialogResult = true;
     }
 
-    private void ApplyButton_Click(object sender, RoutedEventArgs e) => DialogResult = true;
+    private void ApplyButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(SearchTextBox.Text))
+        {
+            foreach (var option in _options.Where(option => !MatchesSearch(option)))
+            {
+                option.IsSelected = false;
+            }
+        }
+
+        DialogResult = true;
+    }
 }

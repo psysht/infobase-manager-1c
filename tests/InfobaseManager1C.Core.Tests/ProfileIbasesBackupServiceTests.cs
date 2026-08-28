@@ -1,3 +1,4 @@
+using InfobaseManager1C.Core.Domain;
 using InfobaseManager1C.Core.Files;
 using InfobaseManager1C.Core.Maintenance;
 using Xunit;
@@ -43,6 +44,32 @@ public sealed class ProfileIbasesBackupServiceTests : IDisposable
     }
 
     [Fact]
+    public void Restore_BackupCreatedWhenAddingBaseRestoresOriginalFile()
+    {
+        var (users, profile, path) = CreateProfile();
+        var documents = new IbasesDocumentService();
+        var original = documents.CreateSection("Original", "Connect=Srvr=\"server\";Ref=\"original\";");
+        var added = documents.CreateSection("Added", "Connect=Srvr=\"server\";Ref=\"added\";");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, documents.Serialize([original], "\r\n"));
+
+        var mutation = new ProfileIbasesMutationService(users).Apply(new ProfileIbasesMutationRequest(
+            profile,
+            ProfileIbasesMutationKind.Upsert,
+            [added],
+            CreateBackup: true));
+
+        var restored = new ProfileIbasesBackupService(users).Restore(
+            profile,
+            Path.GetFileName(mutation.BackupPath),
+            mutation.ContentHash);
+
+        var section = Assert.Single(restored.Sections);
+        Assert.Equal("Original", section.Name);
+        Assert.True(File.Exists(restored.SafetyBackupPath));
+    }
+
+    [Fact]
     public void Restore_RejectsTraversalAndChangedTarget()
     {
         var (users, profile, path) = CreateProfile();
@@ -55,6 +82,19 @@ public sealed class ProfileIbasesBackupServiceTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => service.Restore(profile, "..\\ibases.v8i.bad.bak"));
         Assert.Throws<IbasesFileChangedException>(() =>
             service.Restore(profile, backupName, "OUTDATED"));
+    }
+
+    [Fact]
+    public void Restore_MissingBackupThrowsFileNotFound()
+    {
+        var (users, profile, path) = CreateProfile();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "[Current]\r\nConnect=File=\"C:\\\\Current\";\r\n");
+
+        var exception = Assert.Throws<FileNotFoundException>(() =>
+            new ProfileIbasesBackupService(users).Restore(profile, "ibases.v8i.missing.bak"));
+
+        Assert.EndsWith("ibases.v8i.missing.bak", exception.FileName, StringComparison.OrdinalIgnoreCase);
     }
 
     private (string Users, string Profile, string IbasesPath) CreateProfile()

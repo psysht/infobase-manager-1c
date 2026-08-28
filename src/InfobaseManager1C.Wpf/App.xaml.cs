@@ -22,6 +22,9 @@ public partial class App : System.Windows.Application
                 StringComparer.OrdinalIgnoreCase) &&
             !Environment.GetCommandLineArgs().Contains(
                 ProfileIbasesMutationCoordinator.ElevatedArgument,
+                StringComparer.OrdinalIgnoreCase) &&
+            !Environment.GetCommandLineArgs().Contains(
+                ProfileBackupSessionCoordinator.ElevatedArgument,
                 StringComparer.OrdinalIgnoreCase))
         {
             PrepareCrashLogSession();
@@ -61,6 +64,12 @@ public partial class App : System.Windows.Application
         if (ProfileIbasesMutationCoordinator.TryRunElevatedCommand(e.Args, out var mutationExitCode))
         {
             Shutdown(mutationExitCode);
+            return;
+        }
+
+        if (ProfileBackupSessionCoordinator.TryRunElevatedCommand(e.Args, out var backupSessionExitCode))
+        {
+            Shutdown(backupSessionExitCode);
             return;
         }
 
