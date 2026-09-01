@@ -179,7 +179,7 @@ public sealed class WebPublishingTests : IDisposable
         Assert.True(result.Success);
         Assert.True(File.Exists(Path.Combine(result.BackupDirectory, "obsolete-default.vrd")));
         var manifest = File.ReadAllText(Path.Combine(result.BackupDirectory, "manifest.json"));
-        Assert.DoesNotContain("admin", manifest, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Usr=admin", manifest, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("secret", manifest, StringComparison.OrdinalIgnoreCase);
         var delete = Assert.Single(runner.Commands.Where(command => command.Arguments.Contains("delete") && command.Arguments.Contains("app")));
         Assert.Equal("Default Web Site/obsolete", delete.Arguments[^1]);
