@@ -2,7 +2,7 @@
 
 Независимая Windows-утилита для управления файлами `ibases.v8i`: массового добавления и изменения баз, работы со списками отдельных пользователей и ведения эталонного списка.
 
-Текущая версия: **1.0.1**.
+Текущая версия: **1.1.0**.
 
 [![Windows CI](https://github.com/psysht/infobase-manager-1c/actions/workflows/ci.yml/badge.svg)](https://github.com/psysht/infobase-manager-1c/actions/workflows/ci.yml)
 
@@ -16,6 +16,7 @@
 - отмена выполняемой массовой операции и понятный итог по каждому профилю;
 - резервное копирование и восстановление файлов `ibases.v8i`;
 - безопасная очистка клиентского кэша 1С для выбранных пользователей Windows;
+- обнаружение, создание и пакетная переопубликация баз 1С на локальном IIS без ручного JSON;
 - поддержка серверных, файловых и web-подключений.
 
 ## Требования
@@ -56,11 +57,13 @@ dotnet build .\InfobaseManager1C.sln -c Release
 ## Документация
 
 - [Руководство пользователя](docs/USER_GUIDE.md)
+- [Веб-публикации 1С на IIS](docs/WEB_PUBLICATIONS.md)
 - [Документация разработчика](docs/DEVELOPER.md)
 - [Совместимость и форматы данных](docs/COMPATIBILITY.md)
 - [Готовность версии 1.0](docs/PRODUCTION_READINESS.md)
 - [Ручная проверка Windows и масштаба](docs/MANUAL_TESTING.md)
 - [Процедура выпуска версии](docs/RELEASE.md)
+- [Release notes 1.1.0](docs/RELEASE_NOTES_1.1.0.md)
 - [Release notes 1.0.1](docs/RELEASE_NOTES_1.0.1.md)
 - [Release notes 1.0.0](docs/RELEASE_NOTES_1.0.0.md)
 - [План развития](ROADMAP.md)

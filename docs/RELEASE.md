@@ -22,7 +22,7 @@
 После успешной репетиции создайте тег, точно совпадающий с версией проекта:
 
 ```powershell
-$version = '1.0.1'
+$version = '1.1.0'
 git tag -a "v$version" -m "InfobaseManager1C $version"
 git push origin "v$version"
 ```

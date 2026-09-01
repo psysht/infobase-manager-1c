@@ -1,0 +1,61 @@
+<Window x:Class="InfobaseManager1C.Wpf.BulkEditWebPublicationsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Массовое редактирование публикаций" Icon="app-icon.png"
+        Width="640" SizeToContent="Height" MinWidth="560"
+        WindowStartupLocation="CenterOwner" Background="#F3F6FA">
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Border Style="{StaticResource TopContextBorderStyle}" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TopContextTitleStyle}" Text="Общие параметры выбранных публикаций" />
+        <TextBlock x:Name="SelectionSummaryTextBlock" Margin="0,4,0,0"
+                   Style="{StaticResource TopContextSecondaryTextStyle}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Border Grid.Row="1" Style="{StaticResource PanelBorderStyle}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="190" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <CheckBox x:Name="ChangePlatformCheckBox" Margin="0,0,12,12" VerticalAlignment="Center"
+                  Checked="BulkFieldCheckBox_Changed" Unchecked="BulkFieldCheckBox_Changed"
+                  FontWeight="SemiBold" Content="Изменить платформу" />
+        <ComboBox Grid.Column="1" x:Name="PlatformComboBox" Margin="0,0,0,12"
+                  DisplayMemberPath="DisplayName" IsEnabled="False"
+                  SelectionChanged="PlatformComboBox_SelectionChanged" />
+
+        <CheckBox Grid.Row="1" x:Name="ChangePoolCheckBox" Margin="0,0,12,0" VerticalAlignment="Center"
+                  Checked="BulkFieldCheckBox_Changed" Unchecked="BulkFieldCheckBox_Changed"
+                  FontWeight="SemiBold" Content="Изменить пул IIS" />
+        <StackPanel Grid.Row="1" Grid.Column="1">
+          <ComboBox x:Name="PoolComboBox" DisplayMemberPath="DisplayName" IsEnabled="False"
+                    SelectionChanged="PoolComboBox_SelectionChanged" />
+          <TextBlock x:Name="CompatibilityTextBlock" Margin="0,5,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Margin="0,14,0,0" Foreground="#667085" TextWrapping="Wrap"
+                   Text="Имя, информационная база, каталог и URL уникальны для каждой публикации и массово не изменяются. Итоговая совместимость проверяется отдельно для каждой строки перед применением." />
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Row="2" Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+      <Button Width="120" Margin="0,0,8,0" IsCancel="True" Content="Отмена" />
+      <Button Width="180" IsDefault="True" Style="{StaticResource PrimaryActionButtonStyle}"
+              Click="ApplyButton_Click" Content="Применить к строкам" />
+    </StackPanel>
+  </Grid>
+</Window>

@@ -55,6 +55,7 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         DataContext = _viewModel;
+        InitializeWebPublishing();
         ApplyWindowSettings();
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;

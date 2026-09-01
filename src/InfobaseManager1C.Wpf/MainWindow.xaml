@@ -704,6 +704,144 @@
         </Grid>
       </TabItem>
 
+      <TabItem x:Name="WebPublishingTab" Header="Веб-публикации IIS">
+        <Grid Margin="12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Margin="0,0,0,10" Style="{StaticResource TopContextBorderStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource TopContextTitleStyle}" Text="Публикации 1С на локальном IIS" />
+                <TextBlock Margin="0,4,0,0"
+                           Style="{StaticResource TopContextSecondaryTextStyle}"
+                           Text="Просматривайте существующие публикации IIS, создавайте и настраивайте новые, переопубликовывайте или удаляйте выбранные." />
+              </StackPanel>
+              <Button Grid.Column="1" Width="170" Margin="18,0,0,0"
+                      Click="RefreshWebPublicationsButton_Click"
+                      ToolTip="Повторно прочитать приложения, каталоги и пулы локального IIS"
+                      Content="Обновить из IIS" />
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="1" Margin="0,0,0,10" Style="{StaticResource PanelStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Button Grid.Column="0" Width="180"
+                      Click="NewWebPublicationButton_Click"
+                      Content="Добавить публикацию..." />
+              <Button Grid.Column="1" Width="180" Margin="8,0,0,0"
+                      Click="EditWebPublicationButton_Click"
+                      ToolTip="Для одной строки изменить все доступные параметры; для нескольких — платформу и пул"
+                      Content="Редактировать..." />
+              <Button Grid.Column="2" Width="170" Margin="8,0,0,0"
+                      Click="DeleteWebPublicationButton_Click"
+                      ToolTip="Удалить черновик из списка или существующую публикацию из IIS после отдельного подтверждения"
+                      Content="Удалить..." />
+              <TextBlock Grid.Column="3" Margin="14,0,0,0" VerticalAlignment="Center"
+                         Foreground="#667085" Text="Платформа и пул задаются отдельно для каждой публикации." />
+              <Button Grid.Column="4" Width="170" Click="OpenWebPublicationBackupsButton_Click"
+                      Content="Резервные копии" />
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="2" Margin="0,0,0,10" Style="{StaticResource InfoBorderStyle}">
+            <TextBlock x:Name="WebPublicationSummaryTextBlock" Foreground="#1D4ED8" Text="Выберите публикации для проверки." />
+          </Border>
+
+          <DataGrid Grid.Row="3" x:Name="WebPublicationsGrid"
+                    AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False"
+                    SelectionMode="Extended" SelectionUnit="FullRow"
+                    SelectionChanged="WebPublicationsGrid_SelectionChanged"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto">
+            <DataGrid.RowStyle>
+              <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                <Setter Property="ToolTip" Value="{Binding ChangeSummary}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasPendingChanges}" Value="True">
+                    <Setter Property="Background" Value="#FFF8E7" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Width="44" Header="✓">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center"
+                              IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Width="1.1*" MinWidth="130" IsReadOnly="True" Binding="{Binding Name}" Header="Публикация" />
+              <DataGridTextColumn Width="1.5*" MinWidth="190" IsReadOnly="True" Binding="{Binding Platform}" Header="Платформа" />
+              <DataGridTextColumn Width="1.3*" MinWidth="160" IsReadOnly="True" Binding="{Binding ApplicationPoolDisplay}" Header="Пул IIS" />
+              <DataGridTextColumn Width="1.7*" MinWidth="200" IsReadOnly="True" Binding="{Binding Directory}" Header="Каталог" />
+              <DataGridTextColumn Width="1.5*" MinWidth="180" IsReadOnly="True" Binding="{Binding HealthCheckUrl}" Header="URL проверки" />
+              <DataGridTextColumn Width="1.5*" MinWidth="210" IsReadOnly="True" Binding="{Binding Status}" Header="Состояние">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                    <Setter Property="ToolTip" Value="{Binding Status}" />
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <Border Grid.Row="4" Margin="0,10,0,0" Style="{StaticResource ActionBarBorderStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock VerticalAlignment="Center" Foreground="#344054" TextWrapping="Wrap"
+                         Text="Перед изменением будет создана резервная копия конфигурации IIS и default.vrd каждой выбранной публикации." />
+              <CheckBox Grid.Column="1" x:Name="RecycleWebPoolsCheckBox" Margin="18,0" VerticalAlignment="Center"
+                        IsChecked="True" Content="Перезапустить пулы после публикации" />
+              <Button Grid.Column="2" Width="210" Style="{StaticResource PrimaryButtonStyle}"
+                      Click="PreviewWebPublicationsButton_Click"
+                      Content="Проверить и применить..." />
+            </Grid>
+          </Border>
+
+          <Border Grid.RowSpan="5" x:Name="WebPublishingBusyOverlay" Panel.ZIndex="10"
+                  Background="#DDF3F6FA" Visibility="Collapsed">
+            <Border Width="560" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Style="{StaticResource PanelStyle}">
+              <StackPanel>
+                <TextBlock HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold"
+                           Text="Выполняется операция с IIS" />
+                <TextBlock x:Name="WebPublishingBusyTextBlock" Margin="0,8,0,12" HorizontalAlignment="Center"
+                           MaxWidth="500" Foreground="#475467" TextAlignment="Center" TextWrapping="Wrap"
+                           Text="Создание резервной копии и запуск webinst.exe..." />
+                <ProgressBar Height="12" IsIndeterminate="True" />
+                <TextBlock Margin="0,10,0,0" MaxWidth="500" HorizontalAlignment="Center" Foreground="#667085"
+                           TextAlignment="Center" TextWrapping="Wrap"
+                           Text="Не закрывайте программу. Публикации обрабатываются последовательно." />
+              </StackPanel>
+            </Border>
+          </Border>
+        </Grid>
+      </TabItem>
+
       <TabItem x:Name="CacheCleanupTab"
                Header="Очистка кэша">
         <Grid Margin="12">

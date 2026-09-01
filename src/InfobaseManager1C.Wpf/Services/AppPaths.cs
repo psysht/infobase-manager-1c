@@ -11,4 +11,5 @@ public static class AppPaths
     public static string ConfigPath => Path.Combine(AppDirectory, "appsettings.json");
     public static string HelpPath => Path.Combine(AppDirectory, "HELP.md");
     public static string OperationLogPath => Path.Combine(AppDirectory, "operations.log");
+    public static string WebPublicationBackupRoot => Path.Combine(AppDirectory, "Backups", "WebPublications");
 }

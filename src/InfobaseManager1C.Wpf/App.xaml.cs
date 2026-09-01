@@ -25,6 +25,9 @@ public partial class App : System.Windows.Application
                 StringComparer.OrdinalIgnoreCase) &&
             !Environment.GetCommandLineArgs().Contains(
                 ProfileBackupSessionCoordinator.ElevatedArgument,
+                StringComparer.OrdinalIgnoreCase) &&
+            !Environment.GetCommandLineArgs().Contains(
+                WebPublicationCoordinator.ElevatedArgument,
                 StringComparer.OrdinalIgnoreCase))
         {
             PrepareCrashLogSession();
@@ -70,6 +73,12 @@ public partial class App : System.Windows.Application
         if (ProfileBackupSessionCoordinator.TryRunElevatedCommand(e.Args, out var backupSessionExitCode))
         {
             Shutdown(backupSessionExitCode);
+            return;
+        }
+
+        if (WebPublicationCoordinator.TryRunElevatedCommand(e.Args, out var webPublicationExitCode))
+        {
+            Shutdown(webPublicationExitCode);
             return;
         }
 

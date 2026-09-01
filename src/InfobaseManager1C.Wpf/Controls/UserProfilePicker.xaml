@@ -41,7 +41,7 @@
                  ScrollViewer.CanContentScroll="True"
                  VirtualizingPanel.IsVirtualizing="True"
                  VirtualizingPanel.VirtualizationMode="Recycling"
-                 MouseLeftButtonUp="SuggestionsListBox_MouseLeftButtonUp" />
+                 PreviewMouseLeftButtonDown="SuggestionsListBox_PreviewMouseLeftButtonDown" />
       </Border>
     </Popup>
   </Grid>

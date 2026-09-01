@@ -24,13 +24,19 @@ public partial class MainWindow
 
     private async void MainTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (e.Source != sender || MainTabControl.SelectedItem != CacheCleanupTab ||
-            _cacheCleanupLoaded || _cacheCleanupLoading)
+        if (e.Source != sender)
         {
             return;
         }
 
-        await RefreshCacheCleanupRowsAsync();
+        if (MainTabControl.SelectedItem == CacheCleanupTab && !_cacheCleanupLoaded && !_cacheCleanupLoading)
+        {
+            await RefreshCacheCleanupRowsAsync();
+        }
+        else if (MainTabControl.SelectedItem == WebPublishingTab && !_webPublicationsLoaded && !_webPublicationsLoading)
+        {
+            await RefreshWebPublicationsAsync();
+        }
     }
 
     private async void ClearOneCCacheButton_Click(object sender, RoutedEventArgs e)

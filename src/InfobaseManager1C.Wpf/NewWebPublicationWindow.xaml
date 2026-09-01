@@ -1,0 +1,67 @@
+<Window x:Class="InfobaseManager1C.Wpf.NewWebPublicationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Новая веб-публикация 1С" Icon="app-icon.png"
+        Width="680" SizeToContent="Height" MinWidth="560" MaxHeight="760"
+        WindowStartupLocation="CenterOwner" Background="#F3F6FA">
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Border Style="{StaticResource TopContextBorderStyle}" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock x:Name="DialogTitleTextBlock" Style="{StaticResource TopContextTitleStyle}" Text="Новая публикация" />
+        <TextBlock Margin="0,4,0,0" Style="{StaticResource TopContextSecondaryTextStyle}"
+                   Text="Строка подключения будет сформирована из выбранной базы. Логин и пароль в неё не добавляются." />
+      </StackPanel>
+    </Border>
+    <Border Grid.Row="1" Style="{StaticResource PanelBorderStyle}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="190" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Margin="0,0,12,10" VerticalAlignment="Center" FontWeight="SemiBold" Text="Информационная база:" />
+        <ComboBox Grid.Column="1" x:Name="SourceComboBox" Margin="0,0,0,10" DisplayMemberPath="DisplayName"
+                  SelectionChanged="SourceComboBox_SelectionChanged"
+                  ToolTip="Базы текущего пользователя Windows; справа указаны источник и подключение" />
+        <TextBlock Grid.Row="1" Margin="0,0,12,10" VerticalAlignment="Center" FontWeight="SemiBold" Text="Имя публикации:" />
+        <TextBox Grid.Row="1" Grid.Column="1" x:Name="NameTextBox" Margin="0,0,0,10"
+                 TextChanged="NameTextBox_TextChanged"
+                 ToolTip="Для файловой базы имя берётся из её каталога, для серверной — из Ref; кириллица транслитерируется" />
+        <TextBlock Grid.Row="2" Margin="0,0,12,10" VerticalAlignment="Center" FontWeight="SemiBold" Text="Сайт IIS:" />
+        <ComboBox Grid.Row="2" Grid.Column="1" x:Name="SiteComboBox" Margin="0,0,0,10" DisplayMemberPath="Name" IsEnabled="False" />
+        <TextBlock Grid.Row="3" Margin="0,0,12,10" VerticalAlignment="Center" FontWeight="SemiBold" Text="Целевая платформа:" />
+        <ComboBox Grid.Row="3" Grid.Column="1" x:Name="PlatformComboBox" Margin="0,0,0,10"
+                  DisplayMemberPath="DisplayName" SelectionChanged="PlatformComboBox_SelectionChanged"
+                  ToolTip="Версия и разрядность webinst.exe для этой публикации" />
+        <TextBlock Grid.Row="4" Margin="0,0,12,10" VerticalAlignment="Center" FontWeight="SemiBold" Text="Пул приложений:" />
+        <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,10">
+          <ComboBox x:Name="PoolComboBox"
+                    DisplayMemberPath="DisplayName"
+                    SelectionChanged="PoolComboBox_SelectionChanged"
+                    ToolTip="Показаны все пулы IIS; разрядность выбранного пула должна совпадать с целевой платформой 1С" />
+          <TextBlock x:Name="PoolCompatibilityTextBlock" Margin="0,4,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+        <TextBlock Grid.Row="5" Margin="0,0,12,10" VerticalAlignment="Center" FontWeight="SemiBold" Text="Каталог публикации:" />
+        <TextBox Grid.Row="5" Grid.Column="1" x:Name="DirectoryTextBox" Margin="0,0,0,10" IsReadOnly="True"
+                 ToolTip="Каталог формируется из корня сайта IIS и имени публикации" />
+        <TextBlock Grid.Row="6" Margin="0,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="URL проверки:" />
+        <TextBox Grid.Row="6" Grid.Column="1" x:Name="UrlTextBox"
+                 ToolTip="URL формируется из адреса локального сайта IIS и имени публикации" />
+      </Grid>
+    </Border>
+    <StackPanel Grid.Row="2" Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+      <Button Width="120" Margin="0,0,8,0" IsCancel="True" Content="Отмена" />
+      <Button x:Name="SaveButton" Width="170" IsDefault="True" Style="{StaticResource PrimaryActionButtonStyle}"
+              Click="AddButton_Click" Content="Добавить в план" />
+    </StackPanel>
+  </Grid>
+</Window>

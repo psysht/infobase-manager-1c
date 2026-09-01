@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using InfobaseManager1C.Wpf.Models;
 using Key = System.Windows.Input.Key;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -193,11 +195,18 @@ public partial class UserProfilePicker : UserControl
         InputTextBox.SelectAll();
     }
 
-    private void SuggestionsListBox_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void SuggestionsListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (SuggestionsListBox.SelectedItem is WindowsProfileItem profile)
+        var source = e.OriginalSource as DependencyObject;
+        while (source is not null && source is not ListBoxItem)
+        {
+            source = VisualTreeHelper.GetParent(source);
+        }
+
+        if (source is ListBoxItem { DataContext: WindowsProfileItem profile })
         {
             CommitSelection(profile);
+            e.Handled = true;
         }
     }
 
