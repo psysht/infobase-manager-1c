@@ -35,7 +35,7 @@ public partial class MainWindow
         }
         else if (MainTabControl.SelectedItem == WebPublishingTab && !_webPublicationsLoaded && !_webPublicationsLoading)
         {
-            await RefreshWebPublicationsAsync();
+            await RefreshWebPublicationsAsync(useElevation: false);
         }
     }
 
@@ -274,6 +274,8 @@ public partial class MainWindow
         {
             _cacheCleanupFiltering = false;
         }
+
+        UpdateCacheCleanupSelectionSummary();
     }
 
     private bool FilterCacheCleanupProfile(object item) =>
@@ -651,7 +653,7 @@ public partial class MainWindow
 
     private void UpdateCacheCleanupSelectionSummary()
     {
-        if (CacheCleanupSelectionTextBlock is null)
+        if (CacheCleanupSelectionTextBlock is null || CacheCleanupCountTextBlock is null)
         {
             return;
         }
@@ -660,7 +662,9 @@ public partial class MainWindow
         var operations = selectedRows.Sum(row =>
             (row.IsRoamingSelected ? 1 : 0) + (row.IsLocalSelected ? 1 : 0));
         CacheCleanupSelectionTextBlock.Text =
-            $"Выбрано пользователей: {selectedRows.Count} · папок кэша: {operations}";
+            $"Выбрано пользователей: {selectedRows.Count} · папок кэша: {operations}. Ctrl и Shift расширяют выбор.";
+        CacheCleanupCountTextBlock.Text =
+            $"Показано: {_cacheCleanupView?.Cast<CacheCleanupProfileRow>().Count() ?? _cacheCleanupRows.Count} · Выбрано: {selectedRows.Count}";
         if (RefreshSelectedCacheWithUacButton is not null)
         {
             var requiresElevation = !ProcessElevationService.IsElevated() && selectedRows.Any(row =>

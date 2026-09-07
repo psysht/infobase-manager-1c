@@ -107,8 +107,9 @@ public partial class MainWindow
             _ => _viewModel.AddableBases
         };
 
-        AddGrid.ItemsSource = sourceCollection;
-        _addView = CollectionViewSource.GetDefaultView(sourceCollection);
+        _addViewSource = new CollectionViewSource { Source = sourceCollection };
+        _addView = _addViewSource.View;
+        AddGrid.ItemsSource = _addView;
         if (_addView is not null)
         {
             _addView.Filter = FilterAddBase;
@@ -118,10 +119,20 @@ public partial class MainWindow
         {
             SourceModeTextBlock.Text = sourceMode switch
             {
-                AddSourceMode.ActiveProfile => "Источник: выбранный профиль Windows",
+                AddSourceMode.ActiveProfile => "Источник: мой профиль",
                 AddSourceMode.Manual => "Источник: вручную",
                 _ => "Источник: эталонный список"
             };
+        }
+
+        if (MassProfileSourceCaption is not null)
+        {
+            MassProfileSourceCaption.Visibility = sourceMode == AddSourceMode.ActiveProfile
+                ? Visibility.Visible
+                : Visibility.Hidden;
+            MassProfileSourceCaption.Text = _viewModel.SelectedUserProfile is { } profile
+                ? $"· {profile.Name}"
+                : "· не найден";
         }
 
         if (AddSourceDescriptionTextBlock is not null)
@@ -135,6 +146,11 @@ public partial class MainWindow
         }
 
         var manualVisibility = sourceMode == AddSourceMode.Manual ? Visibility.Visible : Visibility.Collapsed;
+        if (ManualSourceActionsBorder is not null)
+        {
+            ManualSourceActionsBorder.Visibility = manualVisibility;
+        }
+
         if (ManualNewSourceButton is not null)
         {
             ManualNewSourceButton.Visibility = manualVisibility;
@@ -170,8 +186,8 @@ public partial class MainWindow
     {
         var profileName = _viewModel.SelectedUserProfile?.Name;
         return string.IsNullOrWhiteSpace(profileName)
-            ? "Профиль Windows не выбран. Выберите его на вкладке «Базы пользователей»."
-            : $"Базы профиля Windows «{profileName}». Другой профиль можно выбрать на вкладке «Базы пользователей».";
+            ? "Профиль Windows не найден."
+            : $"Базы профиля Windows «{profileName}».";
     }
 
     private void UpdateVisibleCounts()

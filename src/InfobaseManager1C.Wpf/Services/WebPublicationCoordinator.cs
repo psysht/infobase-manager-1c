@@ -30,6 +30,10 @@ public sealed class WebPublicationCoordinator
         return response.Snapshot ?? throw new InvalidOperationException("Повышенная проверка IIS не вернула список публикаций.");
     }
 
+    public Task<IisWebPublicationSnapshot> DiscoverWithCurrentPermissionsAsync(
+        CancellationToken cancellationToken = default) =>
+        new IisWebPublicationDiscoveryService().DiscoverAsync(cancellationToken);
+
     public async Task<WebPublicationExecutionResult> ExecuteAsync(
         WebPublicationExecutionRequest request,
         CancellationToken cancellationToken = default)

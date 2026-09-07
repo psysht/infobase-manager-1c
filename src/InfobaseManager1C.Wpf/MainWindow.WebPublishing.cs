@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using InfobaseManager1C.Core.WebPublishing;
 using InfobaseManager1C.Wpf.Models;
 using InfobaseManager1C.Wpf.Services;
@@ -20,14 +20,20 @@ public partial class MainWindow
     private readonly WebPublicationPlanService _webPublicationPlanService = new();
     private IisWebPublicationSnapshot? _webPublicationSnapshot;
     private IReadOnlyList<OneCPlatformInstallation> _webPlatformInstallations = [];
+    private ICollectionView? _webPublicationsView;
     private bool _webPublicationsLoaded;
     private bool _webPublicationsLoading;
+    private bool _webPublicationsRequireElevation;
     private bool _syncingWebPublicationSelection;
 
     private void InitializeWebPublishing()
     {
-        WebPublicationsGrid.ItemsSource = _webPublicationRows;
+        _webPublicationsView = CollectionViewSource.GetDefaultView(_webPublicationRows);
+        _webPublicationsView.Filter = FilterWebPublication;
+        WebPublicationsGrid.ItemsSource = _webPublicationsView;
         RefreshWebPlatformList();
+        UpdateWebPublicationToolbarStatus();
+        UpdateWebPublishingUacBanner();
     }
 
     private void RefreshWebPlatformList()
@@ -36,9 +42,12 @@ public partial class MainWindow
     }
 
     private async void RefreshWebPublicationsButton_Click(object sender, RoutedEventArgs e) =>
-        await RefreshWebPublicationsAsync();
+        await RefreshWebPublicationsAsync(useElevation: ProcessElevationService.IsElevated());
 
-    private async Task RefreshWebPublicationsAsync()
+    private async void RefreshWebPublicationsWithUacButton_Click(object sender, RoutedEventArgs e) =>
+        await RefreshWebPublicationsAsync(useElevation: true);
+
+    private async Task RefreshWebPublicationsAsync(bool useElevation)
     {
         if (_webPublicationsLoading)
         {
@@ -54,7 +63,9 @@ public partial class MainWindow
             var drafts = _webPublicationRows
                 .Where(row => !row.Publication.IsExisting)
                 .ToList();
-            _webPublicationSnapshot = await _webPublicationCoordinator.DiscoverAsync();
+            _webPublicationSnapshot = useElevation
+                ? await _webPublicationCoordinator.DiscoverAsync()
+                : await _webPublicationCoordinator.DiscoverWithCurrentPermissionsAsync();
             foreach (var row in _webPublicationRows)
             {
                 row.PropertyChanged -= WebPublicationRow_PropertyChanged;
@@ -72,6 +83,8 @@ public partial class MainWindow
             }
 
             _webPublicationsLoaded = true;
+            _webPublicationsRequireElevation = false;
+            _webPublicationsView?.Refresh();
             UpdateWebPublicationPlanStatus();
             var warnings = _webPublicationSnapshot.Warnings.Count;
             _viewModel.SetStatus($"IIS прочитан: публикаций 1С — {_webPublicationRows.Count}, пулов — {_webPublicationSnapshot.ApplicationPools.Count}, предупреждений — {warnings}.");
@@ -82,13 +95,23 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, "Веб-публикации IIS", MessageBoxButton.OK, MessageBoxImage.Warning);
-            _viewModel.SetStatus("Не удалось прочитать публикации IIS.");
+            if (!useElevation && !ProcessElevationService.IsElevated() && exception is InvalidOperationException)
+            {
+                _webPublicationsRequireElevation = true;
+                _viewModel.SetStatus("Для чтения конфигурации локального IIS требуются права администратора.");
+            }
+            else
+            {
+                MessageBox.Show(this, exception.Message, "Веб-публикации IIS", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _viewModel.SetStatus("Не удалось прочитать публикации IIS.");
+            }
         }
         finally
         {
             WebPublishingTab.IsEnabled = true;
             _webPublicationsLoading = false;
+            UpdateWebPublishingUacBanner();
+            UpdateWebPublicationToolbarStatus();
         }
     }
 
@@ -96,6 +119,69 @@ public partial class MainWindow
     {
         row.PropertyChanged += WebPublicationRow_PropertyChanged;
         _webPublicationRows.Add(row);
+    }
+
+    private bool FilterWebPublication(object item) =>
+        item is WebPublicationRow row && MatchesSearch(
+            WebPublicationsSearchTextBox?.Text,
+            row.Name,
+            row.Platform,
+            row.ApplicationPoolDisplay,
+            row.Directory,
+            row.HealthCheckUrl,
+            row.Status);
+
+    private void WebPublicationsSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _webPublicationsView?.Refresh();
+        UpdateWebPublicationToolbarStatus();
+    }
+
+    private void SelectAllWebPublicationsButton_Click(object sender, RoutedEventArgs e)
+    {
+        WebPublicationsGrid.SelectAll();
+        foreach (var row in _webPublicationsView?.Cast<WebPublicationRow>() ?? [])
+        {
+            row.IsSelected = true;
+        }
+
+        UpdateWebPublicationPlanStatus();
+    }
+
+    private void ClearWebPublicationsSelectionButton_Click(object sender, RoutedEventArgs e)
+    {
+        WebPublicationsGrid.UnselectAll();
+        foreach (var row in _webPublicationRows)
+        {
+            row.IsSelected = false;
+        }
+
+        UpdateWebPublicationPlanStatus();
+    }
+
+    private void UpdateWebPublicationToolbarStatus()
+    {
+        if (WebPublicationsCountTextBlock is null)
+        {
+            return;
+        }
+
+        var shown = _webPublicationsView?.Cast<object>().Count() ?? 0;
+        var selected = _webPublicationRows.Count(row => row.IsSelected);
+        WebPublicationsCountTextBlock.Text = $"Показано: {shown} · Выбрано: {selected}";
+    }
+
+    private void UpdateWebPublishingUacBanner()
+    {
+        if (WebPublishingUacBanner is null)
+        {
+            return;
+        }
+
+        WebPublishingUacBanner.Visibility =
+            _webPublicationsRequireElevation && !ProcessElevationService.IsElevated()
+                ? Visibility.Visible
+                : Visibility.Collapsed;
     }
 
     private void WebPublicationRow_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -180,7 +266,9 @@ public partial class MainWindow
         WebPublicationSummaryTextBlock.Text =
             $"Выбрано: {selected.Count} · создать: {selected.Count(row => !row.Publication.IsExisting)} · " +
             $"переопубликовать: {selected.Count(row => row.Publication.IsExisting)} · ошибок проверки: {errors}" +
-            (string.IsNullOrWhiteSpace(firstError) ? string.Empty : $" · {firstError}");
+            (string.IsNullOrWhiteSpace(firstError) ? string.Empty : $" · {firstError}") +
+            ". Ctrl и Shift расширяют выбор.";
+        UpdateWebPublicationToolbarStatus();
     }
 
     private void NewWebPublicationButton_Click(object sender, RoutedEventArgs e)
@@ -618,14 +706,4 @@ public partial class MainWindow
         return report.ToString();
     }
 
-    private void OpenWebPublicationBackupsButton_Click(object sender, RoutedEventArgs e)
-    {
-        Directory.CreateDirectory(AppPaths.WebPublicationBackupRoot);
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = "explorer.exe",
-            UseShellExecute = true,
-            ArgumentList = { AppPaths.WebPublicationBackupRoot }
-        });
-    }
 }

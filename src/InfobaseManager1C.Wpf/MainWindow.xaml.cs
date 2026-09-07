@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private readonly ProfileIbasesMutationCoordinator _profileMutationCoordinator;
     private readonly ProfileBackupSessionCoordinator _profileBackupSessionCoordinator;
     private ICollectionView? _addView;
+    private CollectionViewSource? _addViewSource;
     private ICollectionView? _templateView;
     private ICollectionView? _userProfileBasesView;
     private int _userProfileReadVersion;

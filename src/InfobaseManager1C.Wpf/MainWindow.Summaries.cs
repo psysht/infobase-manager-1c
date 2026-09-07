@@ -36,7 +36,7 @@ public partial class MainWindow
 
         var sourceLabel = _addSourceMode switch
         {
-            AddSourceMode.ActiveProfile => "баз выбранного профиля Windows",
+            AddSourceMode.ActiveProfile => "баз моего профиля",
             AddSourceMode.Manual => "добавленных вручную баз",
             _ => "эталонного списка"
         };
@@ -44,14 +44,14 @@ public partial class MainWindow
         if (selected.Count == 0)
         {
             AddSelectionTextBlock.Text =
-                $"Базы не выбраны. Выделите одну или несколько баз из {sourceLabel}, затем перейдите к выбору пользователей Windows.";
+                $"Выбрано баз: 0 из {sourceLabel}. Ctrl и Shift расширяют выбор.";
             return;
         }
 
         var previewNames = string.Join(", ", selected.Take(3).Select(item => item.Name));
         var suffix = selected.Count > 3 ? $" и еще {selected.Count - 3}" : string.Empty;
         AddSelectionTextBlock.Text =
-            $"Выбрано баз: {selected.Count}. {previewNames}{suffix}. Следующий шаг — выбрать пользователей Windows и проверить изменения.";
+            $"Выбрано баз: {selected.Count}. {previewNames}{suffix}. Ctrl и Shift расширяют выбор.";
     }
 
     private void UpdateUserProfileBasesSummary()
@@ -142,21 +142,21 @@ public partial class MainWindow
         if (selected.Count == 0)
         {
             UserProfileBasesSummaryTextBlock.Text =
-                $"Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Выберите базу для редактирования или удаления.";
+                $"Выбрано баз: 0 · Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Ctrl и Shift расширяют выбор.";
             return;
         }
 
         if (selected.Count == 1)
         {
             UserProfileBasesSummaryTextBlock.Text =
-                $"Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Выбрана база: {selected[0].Name}. Её можно редактировать, удалить или добавить в эталон.";
+                $"Выбрана база: {selected[0].Name} · Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Ctrl и Shift расширяют выбор.";
             return;
         }
 
         var names = string.Join(", ", selected.Take(3).Select(item => item.Name));
         var suffix = selected.Count > 3 ? $" и еще {selected.Count - 3}" : string.Empty;
         UserProfileBasesSummaryTextBlock.Text =
-            $"Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Выбрано баз: {selected.Count}. {names}{suffix}.";
+            $"Выбрано баз: {selected.Count}. {names}{suffix} · Пользователь Windows: {_viewModel.SelectedUserProfile.Name}. Ctrl и Shift расширяют выбор.";
     }
 
     private void UpdateTemplateActionSummary()
@@ -174,23 +174,21 @@ public partial class MainWindow
 
         if (selectedItems.Count == 0)
         {
-            TemplateActionSummaryTextBlock.Text =
-                "Состояние: запись не выбрана. Действие: выберите запись для редактирования, создания копии или удаления.";
+            TemplateActionSummaryTextBlock.Text = "Выбрано записей: 0. Ctrl и Shift расширяют выбор.";
             return;
         }
 
         if (selectedItems.Count == 1)
         {
             var section = selectedItems[0];
-            TemplateActionSummaryTextBlock.Text =
-                $"Состояние: выбрана запись '{section.Name}'. Действие: можно редактировать, создать копию или удалить запись.";
+            TemplateActionSummaryTextBlock.Text = $"Выбрана запись: {section.Name}. Ctrl и Shift расширяют выбор.";
             return;
         }
 
         var previewNames = string.Join(", ", selectedItems.Take(3).Select(item => item.Name));
         var suffix = selectedItems.Count > 3 ? $" и еще {selectedItems.Count - 3}" : string.Empty;
         TemplateActionSummaryTextBlock.Text =
-            $"Состояние: выбрано записей: {selectedItems.Count}. Список: {previewNames}{suffix}.";
+            $"Выбрано записей: {selectedItems.Count}. {previewNames}{suffix}. Ctrl и Shift расширяют выбор.";
     }
 
     private static string BuildTemplateValidationMessage(TemplateValidationResult result)

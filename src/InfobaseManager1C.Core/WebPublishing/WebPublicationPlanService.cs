@@ -68,7 +68,7 @@ public sealed partial class WebPublicationPlanService
         {
             issues.Add(Error(
                 "ExampleConnection",
-                "Указано демонстрационное подключение из примера. Замените адрес сервера или путь к базе на рабочий."));
+                "Демонстрационная база из начального примера не предназначена для публикации. Выберите рабочую базу."));
         }
         else if (TryGetConnectionValue(publication.ConnectionString, "File", out var filePath) &&
                  !Directory.Exists(filePath))
