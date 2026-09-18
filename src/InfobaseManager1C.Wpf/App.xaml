@@ -42,11 +42,12 @@
       <Setter Property="CanUserAddRows" Value="False" />
       <Setter Property="CanUserDeleteRows" Value="False" />
       <Setter Property="CanUserSortColumns" Value="True" />
+      <Setter Property="CanUserResizeColumns" Value="True" />
       <Setter Property="EnableRowVirtualization" Value="True" />
       <Setter Property="EnableColumnVirtualization" Value="True" />
       <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
       <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
-      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+      <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
       <Setter Property="GridLinesVisibility" Value="Horizontal" />
       <Setter Property="HeadersVisibility" Value="Column" />
       <Setter Property="AlternationCount" Value="2" />
@@ -65,6 +66,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="DataGridColumnHeader">
+            <Grid>
             <Border x:Name="HeaderBorder"
                     Padding="{TemplateBinding Padding}"
                     Background="{TemplateBinding Background}"
@@ -102,6 +104,13 @@
                 </Border>
               </Grid>
             </Border>
+              <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Width="6" Cursor="SizeWE">
+                <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent" /></ControlTemplate></Thumb.Template>
+              </Thumb>
+              <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="6" Cursor="SizeWE">
+                <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent" /></ControlTemplate></Thumb.Template>
+              </Thumb>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="SortDirection" Value="Ascending">
                 <Setter TargetName="SortGlyph" Property="Text" Value="↑" />

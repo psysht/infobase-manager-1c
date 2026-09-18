@@ -9,11 +9,12 @@ public enum InfobaseOperationKind
 
 public sealed record InfobaseOperationPreset
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public int Version { get; init; } = CurrentVersion;
     public InfobaseOperationKind OperationKind { get; init; }
     public bool CreateMissingFiles { get; init; }
+    public bool UpdateExistingOnly { get; init; }
     public bool CreateBackup { get; init; } = true;
     public bool UpdateName { get; init; } = true;
     public bool UpdateConnection { get; init; } = true;

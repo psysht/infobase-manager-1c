@@ -39,7 +39,7 @@ public sealed partial class IbaseMutationService
             try
             {
                 var fileExists = File.Exists(filePath);
-                if (!fileExists && !selection.CreateMissingFiles)
+                if (!fileExists && (!selection.CreateMissingFiles || selection.UpdateExistingOnly))
                 {
                     noFile++;
                     rows.AddRange(profileGroup.Select(row => new PreviewDiffRow
@@ -112,6 +112,21 @@ public sealed partial class IbaseMutationService
                             });
                         }
 
+                        continue;
+                    }
+
+                    if (selection.UpdateExistingOnly)
+                    {
+                        unchanged++;
+                        rows.Add(new PreviewDiffRow
+                        {
+                            Target = row.Target,
+                            ItemName = row.ItemName,
+                            BeforeValue = "Нет записи",
+                            AfterValue = "Без изменений",
+                            Status = "Пропущено: базы нет",
+                            CanSelect = false
+                        });
                         continue;
                     }
 

@@ -318,7 +318,7 @@
               <DataGridTextColumn Width="100" MinWidth="90" Binding="{Binding ConnectTypeLabel}" Header="Тип" />
               <DataGridTextColumn Width="1.1*" MinWidth="100" Binding="{Binding Ref}" Header="Ref" />
               <DataGridTextColumn Width="1.8*" MinWidth="180" Binding="{Binding ConnectValue}" Header="Подключение" />
-              <DataGridTextColumn Width="170" MinWidth="120" Binding="{Binding CurrentProfileStatusLabel}" Header="У вас" />
+              <DataGridTextColumn x:Name="AddCurrentProfileStatusColumn" Width="170" MinWidth="120" Binding="{Binding CurrentProfileStatusLabel}" Header="У вас" />
             </DataGrid.Columns>
           </DataGrid>
 

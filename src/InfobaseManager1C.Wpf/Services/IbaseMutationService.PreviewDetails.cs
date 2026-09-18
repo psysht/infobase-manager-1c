@@ -9,13 +9,44 @@ public sealed partial class IbaseMutationService
     private OperationPreviewDetails PreviewAddBasesDetails(
         List<IbaseSection> sections,
         SyncUpdateOptions options,
-        IEnumerable<WindowsProfileItem> profiles)
+        IEnumerable<WindowsProfileItem> profiles,
+        IReadOnlyDictionary<string, ProfileIbasesReadOperationResult>? reads = null)
     {
         var rows = new List<PreviewDiffRow>();
 
         foreach (var profile in profiles)
         {
             var filePath = profile.IbasesPath;
+
+            if (reads is not null && reads.TryGetValue(profile.ProfilePath, out var read))
+            {
+                foreach (var section in sections)
+                {
+                    var existing = read.Result?.Sections.Select(IbaseSectionDomainAdapter.FromCoreSection)
+                        .FirstOrDefault(item => IbaseSectionDomainAdapter.IsSameLogicalBase(item, section));
+                    var merged = existing is null ? section : IbaseSectionDomainAdapter.Merge(existing, section, options);
+                    var unchanged = existing is not null && IbaseSectionDomainAdapter.AreExactlySame(existing, merged);
+                    rows.Add(new PreviewDiffRow
+                    {
+                        Target = profile.Name,
+                        ProfilePath = profile.ProfilePath,
+                        ItemName = section.Name,
+                        BeforeValue = existing is null ? "Нет записи" : DescribeSection(existing),
+                        AfterValue = DescribeSection(merged),
+                        Status = read.Error != ProfileIbasesMutationError.None || read.Result is null
+                            ? "Ошибка: не удалось прочитать список баз"
+                            : !read.Result.Exists ? "Нет файла ibases.v8i"
+                            : unchanged ? "Без изменений"
+                            : existing is null ? "Будет добавлена" : "Будет обновлена",
+                        CanSelect = read.Error == ProfileIbasesMutationError.None && read.Result is not null && !unchanged,
+                        IsSelected = read.Error == ProfileIbasesMutationError.None && read.Result?.Exists == true && !unchanged,
+                        SourceSection = IbaseSectionDomainAdapter.Clone(section),
+                        ExistingSection = existing,
+                        ExpectedContentHash = read.Result?.ContentHash
+                    });
+                }
+                continue;
+            }
 
             if (!profile.IsIbasesStatusVerified || profile.RequiresElevationForIbases)
             {
@@ -86,9 +117,9 @@ public sealed partial class IbaseMutationService
                         ProfilePath = profile.ProfilePath,
                         ItemName = section.Name,
                         BeforeValue = similarMatch is not null
-                            ? similarMatch.ConnectValue
+                            ? DescribeSection(similarMatch)
                             : "Нет записи",
-                        AfterValue = section.ConnectValue,
+                        AfterValue = DescribeSection(mergedSection ?? section),
                         Status = isAlreadyOk
                             ? "Без изменений"
                             : similarMatch is not null
@@ -97,6 +128,7 @@ public sealed partial class IbaseMutationService
                         CanSelect = !isAlreadyOk,
                         IsSelected = !isAlreadyOk,
                         SourceSection = IbaseSectionDomainAdapter.Clone(section),
+                        ExistingSection = similarMatch,
                         ExpectedFileSnapshot = expectedSnapshot
                     });
                 }
@@ -131,5 +163,7 @@ public sealed partial class IbaseMutationService
             MissingFilesHint = "У выбранного пользователя нет ibases.v8i. Включите создание файла, чтобы применить операцию."
         };
     }
+
+    private static string DescribeSection(IbaseSection section) => $"{section.Name}{Environment.NewLine}{section.ConnectValue}";
 
 }

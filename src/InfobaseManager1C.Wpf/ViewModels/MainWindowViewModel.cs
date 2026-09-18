@@ -23,9 +23,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private string _templateRawBody = string.Empty;
     private string _templatePreviewBody = string.Empty;
     private string _statusText = "Готово к работе.";
-    private bool _syncUpdateName = true;
+    private bool _syncUpdateName;
     private bool _syncUpdateConnection = true;
-    private bool _syncUpdateAdditionalLines = true;
+    private bool _syncUpdateAdditionalLines;
     private bool _isCreatingTemplateItem;
     private WindowsProfileItem? _selectedUserProfile;
     private string? _selectedUserProfileContentHash;

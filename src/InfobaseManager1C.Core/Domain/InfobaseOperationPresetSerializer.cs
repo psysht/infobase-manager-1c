@@ -47,7 +47,8 @@ public sealed class InfobaseOperationPresetSerializer
     {
         ArgumentNullException.ThrowIfNull(preset);
 
-        if (preset.Version != InfobaseOperationPreset.CurrentVersion)
+        if (preset.Version != InfobaseOperationPreset.CurrentVersion &&
+            (preset.Version != 1 || preset.UpdateExistingOnly))
         {
             throw new InvalidDataException($"Unsupported operation preset version: {preset.Version}.");
         }

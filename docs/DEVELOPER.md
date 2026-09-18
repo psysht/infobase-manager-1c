@@ -114,6 +114,8 @@ src\InfobaseManager1C.Wpf\bin\Release\net8.0-windows\InfobaseManager1C.exe
 ```cmd
 tools\Запустить WPF.cmd
 ```
+Этот запускной скрипт использует только локальную Debug-сборку и не подменяет её старой публикацией.
+Для проверки пути без открытия программы: `tools\Запустить WPF.cmd /check`.
 
 ## Файлы в каталоге приложения
 

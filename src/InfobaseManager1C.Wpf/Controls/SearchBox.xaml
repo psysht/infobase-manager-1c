@@ -6,11 +6,13 @@
              Focusable="True">
   <Grid>
     <TextBox x:Name="InputTextBox"
-             Padding="8,4,30,4"
+             Padding="60,4,30,4"
              VerticalContentAlignment="Center"
              ToolTip="{Binding ToolTip, ElementName=Root}"
              TextChanged="InputTextBox_TextChanged"
              PreviewKeyDown="InputTextBox_PreviewKeyDown" />
+    <TextBlock Text="Поиск" Margin="9,0,0,0" VerticalAlignment="Center"
+               HorizontalAlignment="Left" Foreground="#667085" IsHitTestVisible="False" />
     <Button x:Name="ClearButton"
             Width="26"
             Height="Auto"

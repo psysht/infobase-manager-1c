@@ -16,6 +16,7 @@ public sealed class InfobaseOperationPresetSerializerTests
             OperationKind = InfobaseOperationKind.AddOrUpdate,
             CreateMissingFiles = true,
             CreateBackup = false,
+            UpdateExistingOnly = true,
             UpdateName = false,
             UpdateConnection = true,
             UpdateAdditionalLines = false,
@@ -31,6 +32,8 @@ public sealed class InfobaseOperationPresetSerializerTests
         Assert.Equal(preset.OperationKind, restored.OperationKind);
         Assert.Equal(preset.CreateMissingFiles, restored.CreateMissingFiles);
         Assert.Equal(preset.CreateBackup, restored.CreateBackup);
+        Assert.Equal(preset.UpdateExistingOnly, restored.UpdateExistingOnly);
+        Assert.Equal(2, restored.Version);
         Assert.Equal(preset.UpdateName, restored.UpdateName);
         Assert.Equal(preset.UpdateConnection, restored.UpdateConnection);
         Assert.Equal(preset.UpdateAdditionalLines, restored.UpdateAdditionalLines);
@@ -49,6 +52,15 @@ public sealed class InfobaseOperationPresetSerializerTests
             """;
 
         Assert.Throws<InvalidDataException>(() => _serializer.Deserialize(json));
+    }
+
+    [Fact]
+    public void Deserialize_VersionOne_PreservesAddOrUpdateMode()
+    {
+        var preset = _serializer.Deserialize("""
+            {"version":1,"operationKind":"addOrUpdate","items":[{"target":"user","itemName":"base"}]}
+            """);
+        Assert.False(preset.UpdateExistingOnly);
     }
 
     [Theory]

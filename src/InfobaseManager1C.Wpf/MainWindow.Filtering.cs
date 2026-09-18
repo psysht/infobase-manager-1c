@@ -3,6 +3,8 @@ using System.Windows.Data;
 using InfobaseManager1C.Core.Security;
 using InfobaseManager1C.Wpf.Models;
 
+using InfobaseManager1C.Wpf.Services;
+
 namespace InfobaseManager1C.Wpf;
 
 public partial class MainWindow
@@ -100,9 +102,12 @@ public partial class MainWindow
             return;
         }
 
+        AddCurrentProfileStatusColumn.Visibility = sourceMode == AddSourceMode.ActiveProfile
+            ? Visibility.Collapsed : Visibility.Visible;
+
         IEnumerable<IbaseSection> sourceCollection = sourceMode switch
         {
-            AddSourceMode.ActiveProfile => _viewModel.UserProfileSections,
+            AddSourceMode.ActiveProfile => ReadMyProfileBases(),
             AddSourceMode.Manual => _manualSourceSections,
             _ => _viewModel.AddableBases
         };
@@ -130,9 +135,7 @@ public partial class MainWindow
             MassProfileSourceCaption.Visibility = sourceMode == AddSourceMode.ActiveProfile
                 ? Visibility.Visible
                 : Visibility.Hidden;
-            MassProfileSourceCaption.Text = _viewModel.SelectedUserProfile is { } profile
-                ? $"· {profile.Name}"
-                : "· не найден";
+            MassProfileSourceCaption.Text = $"· {_myProfileName}";
         }
 
         if (AddSourceDescriptionTextBlock is not null)
@@ -184,10 +187,29 @@ public partial class MainWindow
 
     private string BuildSelectedProfileSourceDescription()
     {
-        var profileName = _viewModel.SelectedUserProfile?.Name;
-        return string.IsNullOrWhiteSpace(profileName)
-            ? "Профиль Windows не найден."
-            : $"Базы профиля Windows «{profileName}».";
+        return _myProfileDescription;
+    }
+
+    private string _myProfileName = "не определён";
+    private string _myProfileDescription = "Профиль Windows не определён.";
+
+    private IbaseSection[] ReadMyProfileBases()
+    {
+        try
+        {
+            var service = new ProfileService();
+            var profile = service.GetSessionProfile();
+            _myProfileName = profile.Name;
+            var read = new InfobaseManager1C.Core.Maintenance.ProfileIbasesReadService(service.GetUsersRootPath()).Read(profile.FullName);
+            _myProfileDescription = read.Exists ? $"Базы пользователя сеанса Windows «{profile.Name}»." : $"У пользователя «{profile.Name}» нет ibases.v8i.";
+            return read.Sections.Select(IbaseSectionDomainAdapter.FromCoreSection).ToArray();
+        }
+        catch (Exception ex)
+        {
+            _myProfileName = "недоступен";
+            _myProfileDescription = $"Не удалось прочитать мой профиль: {ex.Message}";
+            return Array.Empty<IbaseSection>();
+        }
     }
 
     private void UpdateVisibleCounts()

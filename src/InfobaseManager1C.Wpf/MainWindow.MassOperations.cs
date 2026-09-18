@@ -245,26 +245,23 @@ public partial class MainWindow
                 throw new InvalidOperationException("Не найдены пользователи Windows, к которым можно применить операцию.");
             }
 
-            var previewDetails = _previewMutationService.PreviewAddBasesDetailsForSelectedProfiles(selected, syncOptions, availableUsers);
-            var plannedAdds = previewDetails.Rows.Count(row =>
-                string.Equals(row.Status, "Будет добавлена", StringComparison.OrdinalIgnoreCase));
-            var plannedUpdates = previewDetails.Rows.Count(row =>
-                string.Equals(row.Status, "Будет обновлена", StringComparison.OrdinalIgnoreCase));
+            var previewDetails = new OperationPreviewDetails();
 
             previewDetails = new OperationPreviewDetails
             {
-                Title = previewDetails.Title,
+                Title = "Предпросмотр добавления и изменения баз",
                 Summary =
                     $"Выбрано баз: {selected.Count}. Найдено профилей Windows: {availableUsers.Count}. " +
-                    $"Планируется добавлений: {plannedAdds}; обновлений: {plannedUpdates}. " +
-                    "Фактическое количество выбранных пользователей показано над таблицей.",
+                    "Фактическое количество выбранных пользователей показано над таблицей." + Environment.NewLine +
+                    "Базы: " + string.Join("; ", selected.Select(section => $"{section.Name} — {section.ConnectValue}")),
                 Rows = previewDetails.Rows,
                 PresetKind = InfobaseOperationKind.AddOrUpdate,
-                AllowSelection = previewDetails.AllowSelection,
+                AllowSelection = true,
                 ShowCreateMissingFiles = previewDetails.ShowCreateMissingFiles,
                 CreateMissingFiles = previewDetails.CreateMissingFiles,
-                MissingFilesHint = previewDetails.MissingFilesHint,
+                MissingFilesHint = "У пользователя нет ibases.v8i. Включите создание файла для добавления базы.",
                 ShowSyncOptions = true,
+                UpdateExistingOnly = true,
                 ShowBackupOption = true,
                 SyncUpdateName = syncOptions.UpdateName,
                 SyncUpdateConnection = syncOptions.UpdateConnection,
@@ -305,7 +302,8 @@ public partial class MainWindow
 
                     _viewModel.SetStatus("Добавление и изменение баз завершено.");
                     return resultDetails;
-                })
+                },
+                CreateMassPreviewReader(selected, availableUsers))
             {
                 Owner = this
             };
@@ -334,37 +332,12 @@ public partial class MainWindow
                 throw new InvalidOperationException("Не найдены пользователи Windows.");
             }
 
-            var rows = new ObservableCollection<PreviewDiffRow>(availableUsers.Select(user =>
-                new PreviewDiffRow
-                {
-                    Target = user.Name,
-                    ProfilePath = user.ProfilePath,
-                    ItemName = $"Выбрано баз: {selectedBases.Count}",
-                    BeforeValue = user.RequiresElevationForIbases && user.IsIbasesStatusVerified
-                        ? "Список проверен с правами администратора"
-                        : !user.IsIbasesStatusVerified
-                        ? "Статус файла не проверен"
-                        : user.HasIbasesFile ? "Файл найден" : "Нет файла",
-                    AfterValue = "Удалить найденные совпадения",
-                    Status = user.RequiresElevationForIbases && user.IsIbasesStatusVerified
-                        ? "Будет выполнен с правами администратора"
-                        : !user.IsIbasesStatusVerified
-                        ? "Доступ будет проверен при выполнении"
-                        : user.HasIbasesFile ? "Будет проверен" : "Нет файла ibases.v8i",
-                    CanSelect = user.RequiresElevationForIbases || !user.IsIbasesStatusVerified || user.HasIbasesFile,
-                    IsSelected = user.RequiresElevationForIbases || !user.IsIbasesStatusVerified || user.HasIbasesFile,
-                    ExpectedFileSnapshot = user.IsIbasesStatusVerified && user.HasIbasesFile &&
-                                           !user.RequiresElevationForIbases
-                        ? _viewModel.CaptureIbasesSnapshot(user.IbasesPath)
-                        : null
-                }));
-
             var previewDetails = new OperationPreviewDetails
             {
                 Title = "Предпросмотр удаления баз",
                 Summary =
                     $"Выбрано баз: {selectedBases.Count}. Отметьте пользователей Windows для удаления совпадений по Ref, пути или URL.",
-                Rows = rows,
+                Rows = new ObservableCollection<PreviewDiffRow>(),
                 PresetKind = InfobaseOperationKind.Delete,
                 AllowSelection = true,
                 ShowBackupOption = true
@@ -397,7 +370,7 @@ public partial class MainWindow
                         resultDetails.Rows,
                         request.CreateBackup);
                     return resultDetails;
-                })
+                }, CreateMassPreviewReader(selectedBases, availableUsers, delete: true))
             {
                 Owner = this
             };
@@ -457,18 +430,16 @@ public partial class MainWindow
                     options.UpdateRef,
                     options.UpdateConnection,
                     options.UpdateAdditionalLines),
-                CreateMissingFile: selection.CreateMissingFiles,
+                CreateMissingFile: selection.CreateMissingFiles && !selection.UpdateExistingOnly,
                 CreateBackup: selection.CreateBackup,
-                ExpectedContentHash: profile?.IsIbasesStatusVerified == true
+                ExpectedContentHash: group.First().ExpectedContentHash ?? (profile?.IsIbasesStatusVerified == true
                     ? snapshot?.ContentHash
-                    : null);
+                    : null),
+                UpdateExistingOnly: selection.UpdateExistingOnly);
         }).ToList();
 
-        var requiresElevation = groups.Any(group =>
-            !profiles.TryGetValue(group.Key, out var profile) ||
-            !profile.IsIbasesStatusVerified ||
-            profile.RequiresElevationForIbases);
-        var results = await _profileMutationCoordinator.ApplyAsync(
+        var requiresElevation = selection.SelectedRows.Any(row => row.RequiresElevation);
+        var results = await ApplyMassRequestsAsync(
             operations,
             requiresElevation,
             cancellationToken);
@@ -499,18 +470,13 @@ public partial class MainWindow
             return new ProfileIbasesMutationRequest(
                 group.Key,
                 ProfileIbasesMutationKind.Delete,
-                selectedBases.Select(IbaseSectionDomainAdapter.ToCoreSection).ToList(),
+                group.Select(row => IbaseSectionDomainAdapter.ToCoreSection(row.SourceSection!)).ToList(),
                 CreateBackup: selection.CreateBackup,
-                ExpectedContentHash: profile?.IsIbasesStatusVerified == true
-                    ? group.First().ExpectedFileSnapshot?.ContentHash
-                    : null);
+                ExpectedContentHash: group.First().ExpectedContentHash);
         }).ToList();
 
-        var requiresElevation = groups.Any(group =>
-            !profiles.TryGetValue(group.Key, out var profile) ||
-            !profile.IsIbasesStatusVerified ||
-            profile.RequiresElevationForIbases);
-        var results = await _profileMutationCoordinator.ApplyAsync(
+        var requiresElevation = selection.SelectedRows.Any(row => row.RequiresElevation);
+        var results = await ApplyMassRequestsAsync(
             operations,
             requiresElevation,
             cancellationToken);
@@ -553,7 +519,7 @@ public partial class MainWindow
                 {
                     Target = source.Target,
                     ProfilePath = group.Key,
-                    ItemName = $"Выбрано записей: {group.Count()}",
+                    ItemName = string.Join("; ", group.Select(row => row.ItemName).Distinct()),
                     BeforeValue = "Проверено",
                     AfterValue = "Изменения не применены",
                     Status = $"Ошибка: {GetProfileMutationErrorText(operation.Error)}",
@@ -572,7 +538,7 @@ public partial class MainWindow
             {
                 Target = source.Target,
                 ProfilePath = group.Key,
-                ItemName = $"Выбрано записей: {group.Count()}",
+                ItemName = string.Join("; ", group.Select(row => row.ItemName).Distinct()),
                 BeforeValue = "Проверено",
                 AfterValue = "Операция завершена",
                 Status = result.Changed ? "Изменено" : "Без изменений",

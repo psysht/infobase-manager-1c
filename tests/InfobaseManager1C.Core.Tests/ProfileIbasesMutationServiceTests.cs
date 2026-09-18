@@ -93,6 +93,53 @@ public sealed class ProfileIbasesMutationServiceTests : IDisposable
     }
 
     [Fact]
+    public void Merge_ExistingOnly_UpdatesMatchingProfileAndDoesNotAddToOthers()
+    {
+        var (users, first, firstPath) = CreateProfile();
+        var (_, second, secondPath) = CreateProfile();
+        var (_, third, thirdPath) = CreateProfile();
+        var existing = Section("Old", "Srvr=\"server\";Ref=\"base\";");
+        var unrelated = Section("Other", "Srvr=\"server\";Ref=\"other\";");
+        WriteSections(firstPath, existing);
+        WriteSections(secondPath, unrelated);
+        var originalSecond = File.ReadAllBytes(secondPath);
+        var service = new ProfileIbasesMutationService(users);
+        var request = new ProfileIbasesMutationRequest(first, ProfileIbasesMutationKind.Merge,
+            [existing with { Name = "Updated" }],
+            UpdateOptions: new InfobaseUpdateOptions(true, false, true, true),
+            CreateMissingFile: true, UpdateExistingOnly: true);
+
+        var changed = service.Apply(request);
+        var unchanged = service.Apply(request with { ProfilePath = second });
+        var missing = service.Apply(request with { ProfilePath = third });
+
+        Assert.Equal(1, changed.Updated);
+        Assert.Equal(0, changed.Added);
+        Assert.True(File.Exists(changed.BackupPath));
+        Assert.False(unchanged.Changed);
+        Assert.Equal(originalSecond, File.ReadAllBytes(secondPath));
+        Assert.Empty(unchanged.BackupPath);
+        Assert.False(missing.Changed);
+        Assert.False(File.Exists(thirdPath));
+    }
+
+    [Fact]
+    public void Merge_ExistingOnly_RefusesChangedSnapshot()
+    {
+        var (users, profile, path) = CreateProfile();
+        var original = Section("Old", "Srvr=\"server\";Ref=\"base\";");
+        WriteSections(path, original);
+        var expected = new IbasesFileService().Read(path);
+        WriteSections(path, original with { Name = "External change" });
+        var service = new ProfileIbasesMutationService(users);
+        Assert.Throws<IbasesFileChangedException>(() => service.Apply(new ProfileIbasesMutationRequest(
+            profile, ProfileIbasesMutationKind.Merge, [original],
+            UpdateOptions: new InfobaseUpdateOptions(true, false, true, true),
+            ExpectedContentHash: expected.ContentHash, UpdateExistingOnly: true)));
+        Assert.Contains("External change", File.ReadAllText(path), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Apply_WhenExpectedHashChanged_RefusesToOverwriteFile()
     {
         var (users, profile, path) = CreateProfile();

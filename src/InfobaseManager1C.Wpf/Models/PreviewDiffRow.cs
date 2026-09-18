@@ -16,7 +16,10 @@ public sealed class PreviewDiffRow : ObservableObject
     public string Status { get; init; } = string.Empty;
     public bool CanSelect { get; init; } = true;
     public IbaseSection? SourceSection { get; init; }
+    public IbaseSection? ExistingSection { get; init; }
     public IbasesFileSnapshot? ExpectedFileSnapshot { get; init; }
+    public string? ExpectedContentHash { get; init; }
+    public bool RequiresElevation { get; init; }
     public OneCCacheScope CacheScope { get; init; }
 
     public bool IsSelected

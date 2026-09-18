@@ -16,9 +16,18 @@ public sealed class OperationPreviewDetails : ObservableObject
     private bool _showSyncOptions;
     private bool _showBackupOption;
     private bool _createBackup = true;
-    private bool _syncUpdateName = true;
+    private bool _syncUpdateName;
+    private bool _updateExistingOnly;
+    public string ReadSummary { get; init; } = string.Empty;
+    public bool HasInaccessibleProfiles { get; init; }
+
+    public bool UpdateExistingOnly
+    {
+        get => _updateExistingOnly;
+        set => SetProperty(ref _updateExistingOnly, value);
+    }
     private bool _syncUpdateConnection = true;
-    private bool _syncUpdateAdditionalLines = true;
+    private bool _syncUpdateAdditionalLines;
 
     public string Title
     {

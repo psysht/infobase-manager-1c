@@ -5,6 +5,39 @@ namespace InfobaseManager1C.Wpf.Services;
 
 public sealed class ProfileService
 {
+    public DirectoryInfo GetSessionProfile()
+    {
+        var sessionId = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+        string Query(int field)
+        {
+            if (!WTSQuerySessionInformation(IntPtr.Zero, sessionId, field, out var buffer, out _))
+                throw new InvalidOperationException("Не удалось определить пользователя сеанса Windows.");
+            try { return System.Runtime.InteropServices.Marshal.PtrToStringUni(buffer) ?? string.Empty; }
+            finally { WTSFreeMemory(buffer); }
+        }
+        var user = Query(5);
+        var domain = Query(7);
+        if (string.IsNullOrWhiteSpace(user))
+            throw new InvalidOperationException("В текущем сеансе Windows не найден пользователь.");
+        var account = string.IsNullOrWhiteSpace(domain)
+            ? new System.Security.Principal.NTAccount(user)
+            : new System.Security.Principal.NTAccount(domain, user);
+        var sid = (System.Security.Principal.SecurityIdentifier)account.Translate(typeof(System.Security.Principal.SecurityIdentifier));
+        using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+            @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\" + sid.Value);
+        var path = key?.GetValue("ProfileImagePath") as string;
+        if (string.IsNullOrWhiteSpace(path))
+            throw new InvalidOperationException("Не найден каталог профиля пользователя сеанса Windows.");
+        return new DirectoryInfo(_pathGuard.ValidateProfile(GetUsersRootPath(), Environment.ExpandEnvironmentVariables(path)));
+    }
+
+    [System.Runtime.InteropServices.DllImport("wtsapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool WTSQuerySessionInformation(IntPtr server, int sessionId, int infoClass, out IntPtr buffer, out int bytes);
+
+    [System.Runtime.InteropServices.DllImport("wtsapi32.dll")]
+    private static extern void WTSFreeMemory(IntPtr buffer);
+
     private readonly ProfilePathGuard _pathGuard = new();
     private static readonly string[] ExcludedProfiles =
     {

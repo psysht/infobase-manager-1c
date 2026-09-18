@@ -20,7 +20,8 @@ public sealed record ProfileIbasesMutationRequest(
     InfobaseUpdateOptions? UpdateOptions = null,
     bool CreateMissingFile = false,
     bool CreateBackup = true,
-    string? ExpectedContentHash = null);
+    string? ExpectedContentHash = null,
+    bool UpdateExistingOnly = false);
 
 public sealed record ProfileIbasesMutationResult(
     string FilePath,
@@ -64,6 +65,12 @@ public sealed class ProfileIbasesMutationService
 
             var backupPath = Write(filePath, [], snapshot, createBackup: false);
             return BuildResult(filePath, true, 0, 0, 0, 0, backupPath);
+        }
+
+        if (!snapshot.Exists && request.Kind == ProfileIbasesMutationKind.Merge && request.UpdateExistingOnly)
+        {
+            return new ProfileIbasesMutationResult(filePath, false, 0, 0, 0,
+                request.Sections.Count, string.Empty, snapshot.ContentHash, []);
         }
 
         if (!snapshot.Exists && !request.CreateMissingFile)
@@ -189,6 +196,12 @@ public sealed class ProfileIbasesMutationService
             var matchIndex = current.FindIndex(item => IsSameLogicalBase(item, section));
             if (matchIndex < 0)
             {
+                if (request.UpdateExistingOnly)
+                {
+                    unchanged++;
+                    continue;
+                }
+
                 current.Add(section);
                 added++;
                 continue;
