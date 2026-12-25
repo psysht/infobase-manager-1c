@@ -16,6 +16,8 @@ public sealed class CacheCleanupProfileRow : ObservableObject
     private string _roamingSummary = "Не проверен";
     private string _localSummary = "Не проверен";
     private string _status = "Ожидает проверки";
+    private long _roamingBytes;
+    private long _localBytes;
 
     public string Name { get; init; } = string.Empty;
     public string ProfilePath { get; init; } = string.Empty;
@@ -30,8 +32,17 @@ public sealed class CacheCleanupProfileRow : ObservableObject
         get => _canSelectLocal;
         set => SetProperty(ref _canSelectLocal, value);
     }
-    public long RoamingBytes { get; set; }
-    public long LocalBytes { get; set; }
+    public long RoamingBytes
+    {
+        get => _roamingBytes;
+        set => SetProperty(ref _roamingBytes, value);
+    }
+
+    public long LocalBytes
+    {
+        get => _localBytes;
+        set => SetProperty(ref _localBytes, value);
+    }
 
     public bool IsRoamingSelected
     {

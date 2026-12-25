@@ -9,7 +9,7 @@
     <RootNamespace>InfobaseManager1C.Wpf</RootNamespace>
     <AssemblyName>InfobaseManager1C</AssemblyName>
     <ApplicationIcon>..\..\assets\app-icon.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <AssemblyTitle>Менеджер списков баз 1С</AssemblyTitle>
     <Product>Менеджер списков баз 1С</Product>
     <Description>Управление эталонным списком и списками информационных баз пользователей Windows.</Description>
@@ -39,6 +39,9 @@
     <Content Include="..\..\runtime\appsettings.json" Link="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\..\tools\Apply-Update.ps1" Link="Apply-Update.ps1">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
 </Project>

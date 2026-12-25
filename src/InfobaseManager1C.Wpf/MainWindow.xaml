@@ -99,6 +99,12 @@
                   Click="OpenOperationLogButton_Click"
                   ToolTip="Открыть подробный локальный журнал выполненных изменений"
                   Content="Журнал операций" />
+          <Button x:Name="UpdatesButton"
+                  Width="130"
+                  Margin="0,0,6,0"
+                  Click="OpenUpdatesButton_Click"
+                  ToolTip="Проверить GitHub Releases и установить новую версию с сохранением данных"
+                  Content="Обновления" />
           <Button Width="155"
                   Click="HelpButton_Click"
                   ToolTip="Открыть справку и сведения о лицензии"
@@ -1049,6 +1055,13 @@
                         Click="RefreshSelectedCacheButton_Click"
                         ToolTip="Обновить размеры отмеченных кэшей только с текущими правами, без запроса UAC"
                         Content="Обновить" />
+                <Button x:Name="RefreshSelectedCacheWithUacButton"
+                        Style="{StaticResource ListToolbarButtonStyle}"
+                        Width="150"
+                        Visibility="Collapsed"
+                        Click="RefreshSelectedCacheWithUacButton_Click"
+                        ToolTip="Повторить проверку выбранных недоступных папок через один запрос UAC"
+                        Content="Обновить через UAC" />
                 <Button Style="{StaticResource ListToolbarButtonStyle}"
                         Click="SelectCurrentProfileCacheButton_Click"
                         ToolTip="Выбрать найденные папки кэша пользователя Windows, под учётной записью которого запущена программа"
@@ -1082,22 +1095,12 @@
                   Visibility="Collapsed"
                   Style="{StaticResource UacWarningBorderStyle}">
             <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Margin="0,0,12,0"
+              <TextBlock
                          VerticalAlignment="Center"
                          Foreground="#9A6700"
                          FontWeight="SemiBold"
                          TextWrapping="Wrap"
-                         Text="Для выбранных папок кэша недостаточно текущих прав." />
-              <Button Grid.Column="1"
-                      x:Name="RefreshSelectedCacheWithUacButton"
-                      Width="270"
-                      Click="RefreshSelectedCacheWithUacButton_Click"
-                      ToolTip="Повторить проверку выбранных папок через один запрос UAC"
-                      Content="Повторить с правами администратора" />
+                         Text="Для выбранных папок кэша недостаточно текущих прав. Используйте «Обновить через UAC» рядом с «Обновить»." />
             </Grid>
           </Border>
 
@@ -1114,7 +1117,7 @@
                     ToolTip="Отдельно отметьте пользовательский и технический кэш. Ctrl выбирает отдельные строки, Shift — диапазон.">
             <DataGrid.Columns>
               <DataGridTextColumn Width="1.1*" MinWidth="150" IsReadOnly="True" Binding="{Binding Name}" Header="Пользователь Windows" />
-              <DataGridTemplateColumn Width="1.7*" MinWidth="245" SortMemberPath="RoamingAccessStatus" Header="Пользовательский кэш (Roaming)">
+              <DataGridTemplateColumn Width="1.7*" MinWidth="245" SortMemberPath="RoamingBytes" Header="Пользовательский кэш (Roaming)">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -1130,7 +1133,7 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
-              <DataGridTemplateColumn Width="1.7*" MinWidth="245" SortMemberPath="LocalAccessStatus" Header="Технический кэш (Local)">
+              <DataGridTemplateColumn Width="1.7*" MinWidth="245" SortMemberPath="LocalBytes" Header="Технический кэш (Local)">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

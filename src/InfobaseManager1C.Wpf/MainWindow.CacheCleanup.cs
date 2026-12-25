@@ -427,6 +427,7 @@ public partial class MainWindow
             UpdateOverallCacheStatus(row);
         }
 
+        _cacheCleanupView?.Refresh();
         UpdateCacheCleanupSelectionSummary();
     }
 

@@ -8,6 +8,8 @@ public sealed class AppConfig
     public double? WindowTop { get; set; }
     public bool IsWindowMaximized { get; set; }
     public int SelectedMainTabIndex { get; set; }
+    public bool AutoUpdateCheck { get; set; } = true;
+    public DateTimeOffset? LastUpdateCheckUtc { get; set; }
     public string LastSelectedUserProfilePath { get; set; } = string.Empty;
     public int ColumnLayoutVersion { get; set; }
     public List<double> SourceGridColumnWidths { get; set; } = new();

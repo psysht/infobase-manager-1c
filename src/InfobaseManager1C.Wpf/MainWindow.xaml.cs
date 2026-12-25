@@ -105,6 +105,8 @@ public partial class MainWindow : Window
 
         RefreshAllViews();
 
+        _ = CheckUpdatesInBackgroundAsync();
+
         if (needsColumnAutoFit)
         {
             AutoFitDataColumns(AddGrid);
@@ -153,6 +155,33 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Открытие справки", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OpenUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        new UpdateWindow { Owner = this }.ShowDialog();
+    }
+
+    private async Task CheckUpdatesInBackgroundAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        if (!IsLoaded) return;
+        try
+        {
+            var config = _configService.Load();
+            if (!config.AutoUpdateCheck ||
+                config.LastUpdateCheckUtc is { } last && DateTimeOffset.UtcNow - last < TimeSpan.FromDays(1)) return;
+            config.LastUpdateCheckUtc = DateTimeOffset.UtcNow;
+            _configService.Save(config);
+            var update = await new UpdateService().CheckAsync(CancellationToken.None);
+            if (update is null || !IsLoaded) return;
+            UpdatesButton.Content = "Есть обновление";
+            UpdatesButton.ToolTip = $"Доступна версия {update.Version}. Откройте окно обновлений для просмотра изменений.";
+        }
+        catch
+        {
+            // Сбой сети не мешает работе со списками баз.
         }
     }
 
